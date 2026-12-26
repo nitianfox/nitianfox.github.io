@@ -5,9 +5,8 @@ const src = baseUrl('/music/intro-another-line.mp3');
 ---
 <div class="relative" id="bgm-wrap" data-src={src}>
   <button id="bgm-button" type="button" aria-pressed="false" aria-label="背景音乐"
-    class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300">
-    <svg id="bgm-icon-off" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/><path d="M3.3 2.3 1.9 3.7l18.4 18.4 1.4-1.4z"/></svg>
-    <svg id="bgm-icon-on" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display:none"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+    aria-describedby="music-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End M">
+    <span class="record" aria-hidden="true"><i></i></span>
   </button>
 </div>
 
@@ -15,6 +14,39 @@ const src = baseUrl('/music/intro-another-line.mp3');
 <div id="bgm-bg" aria-hidden="true"></div>
 
 <style>
+  #bgm-button {
+    --level:25%;
+    background:conic-gradient(from 215deg, var(--link-color) calc(var(--level)*.8), var(--track) 0 80%, transparent 0);
+  }
+  .record {
+    display:grid;place-items:center;
+    background:
+      repeating-radial-gradient(circle, transparent 0 1px,#fff1 1px 1.5px,#0002 1.5px 2px),
+      repeating-conic-gradient(from -24deg,#19191b 0deg 45deg,#616369 71deg,#242425 95deg,#121214 180deg);
+    box-shadow:inset 0 0 0 1px #121215,0 1px 2px #0004;
+  }
+  .record i {
+    display:grid;place-items:center;width:54%;aspect-ratio:1;border-radius:50%;
+    color:var(--bg-color);background:var(--link-color);box-shadow:0 0 0 1px #000;
+  }
+  .record i::after {
+    content:'';border-left:6px solid;border-block:4px solid transparent;margin-left:2px
+  }
+  [aria-pressed=true] .record i::after {
+    border:0;border-inline:2px solid;width:6px;height:8px;margin:0
+  }
+  [data-muted] .record::after {
+    content:'';position:absolute;bottom:1px;right:0;width:11px;height:11px;border-radius:50%;
+    background:linear-gradient(135deg,#a52717 41%,white 42% 58%,#a52717 59%);outline:1px solid white
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    [aria-pressed=true] .record::before {
+      content:'';position:absolute;inset:2px;border-radius:50%;
+      background:radial-gradient(circle at 50% 94%,white 1px,transparent 1.6px);
+      animation:revolve 3.6s linear infinite
+    }
+    @keyframes revolve {to {transform:rotate(1turn)}}
+  }
   #bgm-bg {
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: center / cover no-repeat;
@@ -35,8 +67,6 @@ const src = baseUrl('/music/intro-another-line.mp3');
   import { connectStudio } from './control/studio'
   const wrap = document.getElementById('bgm-wrap');
   const btn = document.getElementById('bgm-button');
-  const off = document.getElementById('bgm-icon-off');
-  const on = document.getElementById('bgm-icon-on');
   const bg = document.getElementById('bgm-bg');
   if (wrap && btn && bg && !wrap.dataset.ready) {
     wrap.dataset.ready = '1';
@@ -111,17 +141,13 @@ const src = baseUrl('/music/intro-another-line.mp3');
         if (audio.paused) return;
         bg.style.clipPath = 'circle(' + bigR() + 'px at ' + bg.style.getPropertyValue('--bgm-x') + ' ' + bg.style.getPropertyValue('--bgm-y') + ')';
       });
-      if (off) off.style.display = 'none';
-      if (on) on.style.display = '';
     });
 
     audio.addEventListener('pause', () => {
       setOrigin();
       bg.style.clipPath = 'circle(0px at ' + bg.style.getPropertyValue('--bgm-x') + ' ' + bg.style.getPropertyValue('--bgm-y') + ')';
       btn.setAttribute('aria-pressed', 'false');
-      hideTimer = window.setTimeout(() => document.documentElement.classList.remove('bgm-on'), 950);
-      if (off) off.style.display = '';
-      if (on) on.style.display = 'none';
+      hideTimer = window.setTimeout(() => document.documentElement.classList.remove('bgm-on'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
     });
   }
 </script>

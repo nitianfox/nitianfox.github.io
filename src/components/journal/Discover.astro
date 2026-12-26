@@ -18,7 +18,7 @@ const pool = await Promise.all(works.map(async work => {
   return [getRelativeLocaleUrl(lang, '/blog/' + work.slug + '/'), work.title, cover]
 }))
 ---
-{pool.length>1 && <div class="discover" data-pool={JSON.stringify(pool)} hidden>
+{pool.length>1 && <div class="discover" data-pool={JSON.stringify(pool)} data-wait>
   <button type="button" class="draw" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="20" height="20" aria-hidden="true">
       <rect x="3" y="3" width="18" height="18" rx="4"/>
@@ -36,7 +36,7 @@ const pool = await Promise.all(works.map(async work => {
     const root = document.querySelector<HTMLElement>('[data-pool]')
     if (!root || root.dataset.bound) return
     root.dataset.bound = 'true'
-    root.hidden = false
+    root.removeAttribute('data-wait')
     const pool: string[][] = JSON.parse(root.dataset.pool!)
     const button = root.querySelector<HTMLButtonElement>('.draw')!
     const ticket = root.querySelector<HTMLElement>('.ticket')!
@@ -76,6 +76,8 @@ const pool = await Promise.all(works.map(async work => {
   })
 </script>
 <style>
+  .discover[data-wait]{visibility:hidden}
+  @media(scripting:none){.discover[data-wait]{display:none}}
   .discover { position:relative; z-index:5; font:500 .88rem/1.5 var(--ui-font) }
   button { cursor:pointer }
   .draw,.result,.ticket:not([hidden]) {display:flex;align-items:center;gap:.65rem}
@@ -83,10 +85,10 @@ const pool = await Promise.all(works.map(async work => {
   .draw:hover,.draw[aria-expanded=true] {background:var(--button-hover-color)}
   .draw svg {transform:rotate(-12deg);color:var(--link-color)}
   .ticket {position:absolute;right:0;top:calc(100% + .5rem);width:min(22rem,88vw);padding:.75rem;background:var(--surface);border:1px solid var(--button-border-color);box-shadow:0 8px 24px var(--shadow-color);border-radius:.65rem}
-  .result {text-align:left;flex:1;justify-content:space-between}
+  .result {min-width:0;overflow-wrap:anywhere;text-align:left;flex:1;justify-content:space-between}
   .result:hover {color:var(--link-color)}
   .result span {flex:none}
   .result :global(img) {width:4.5rem;height:3.7rem;object-fit:contain;background:var(--button-hover-color)}
-  .close {font-size:1.4rem;width:2.3rem}
+  .close {font-size:1.4rem;width:2.5rem;min-height:40px;flex:none}
   @media(width<30rem){.draw{font-size:.79rem;padding:.55rem .7rem;gap:.4rem}}
 </style>

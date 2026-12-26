@@ -2,60 +2,35 @@
 import { Icon } from 'astro-icon/components'
 const label = Astro.currentLocale === 'en' ? 'Switch appearance' : '切换明暗模式'
 ---
-<button type="button" id="themeToggle" aria-label={label} class={Astro.props.class}>
-  <Icon name="material-symbols:dark-mode-outline-rounded" class="moon w-5 h-5"/>
-  <Icon name="material-symbols:wb-sunny-outline-rounded" class="sun w-5 h-5"/>
-  <Icon name="material-symbols:radio-button-partial-outline" class="system w-5 h-5"/>
+<button type="button" id="themeToggle" aria-label={label} aria-describedby="theme-help"
+  aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">
+  <span class="face" aria-hidden="true">
+    <Icon name="material-symbols:dark-mode-outline-rounded" class="moon"/>
+    <Icon name="material-symbols:wb-sunny-outline-rounded" class="sun"/>
+    <Icon name="material-symbols:radio-button-partial-outline" class="system"/>
+  </span>
 </button>
-<span id="theme-toast" role="status"></span>
-<script>
-  import { registerPageInit } from '@utils/pageInit'
-  const button = document.getElementById('themeToggle')!
-  const toast = document.getElementById('theme-toast')!
-  const root = document.documentElement
-  const preference = matchMedia('(prefers-color-scheme: dark)')
-  const modes = ['system', 'light', 'dark']
-  let index = 0
-  let timer = 0
-  try {
-    index = Math.max(0, modes.indexOf(localStorage.getItem('theme') || 'system'))
-  } catch {}
-
-  function update(announce = false) {
-    const en = location.pathname.includes('/en/')
-    const names = en ? ['System', 'Light', 'Dark'] : ['跟随系统', '浅色', '深色']
-    const dark = index === 2 || (index === 0 && preference.matches)
-    root.classList.toggle('system-theme', index === 0)
-    root.classList.toggle('dark', dark)
-    if (dark) root.dataset.theme = 'dark'
-    else delete root.dataset.theme
-    button.dataset.mode = modes[index]
-    button.title = names[index] + ' → ' + names[(index + 1) % modes.length]
-    button.setAttribute('aria-label', (en ? 'Switch appearance, ' : '切换明暗模式，') + button.title)
-    if (!announce) return
-    toast.textContent = names[index]
-    toast.classList.add('show')
-    clearTimeout(timer)
-    timer = window.setTimeout(() => toast.classList.remove('show'), 1200)
-  }
-  button.onclick = () => {
-    index = (index + 1) % modes.length
-    try { localStorage.setItem('theme', modes[index]) } catch {}
-    update(true)
-  }
-  preference.addEventListener('change', () => update())
-  registerPageInit(() => update())
-</script>
 <style>
-  #themeToggle :global(svg) {display:none}
-  #themeToggle[data-mode=dark] .moon, #themeToggle[data-mode=light] .sun,
-  #themeToggle:is([data-mode=system],:not([data-mode])) .system {display:inline-block}
-  #theme-toast {
-    position:absolute; top:100%;right:0;pointer-events:none;
-    color:var(--text-color); background:var(--surface); box-shadow:0 4px 16px #14121e12;
-    font:500 .83rem/1.5 var(--ui-font); border:1px solid var(--button-border-color);
-    padding:.36rem .8rem;border-radius:2rem;opacity:0;transform:translateY(-4px)
+  #themeToggle {--turn:0deg}
+  #themeToggle::before {
+    content:'';position:absolute;inset:0;border-radius:50%;transform:rotate(var(--turn));
+    background:conic-gradient(from -42deg,#b67139 84deg,transparent 84deg 90deg,
+      #448369 90deg 174deg,transparent 174deg 180deg,#4283ac 180deg 264deg,
+      transparent 264deg 270deg,#9572ac 270deg 354deg,transparent 354deg)
   }
-  #theme-toast.show {opacity:1;transform:none}
-  @media(prefers-reduced-motion:no-preference){#theme-toast{transition:opacity .2s,transform .2s}}
+  .face {
+    display:grid;place-items:center;color:var(--text-color);
+    background:linear-gradient(155deg,var(--surface),var(--bg-color) 55%,var(--track));
+    box-shadow:inset 0 1px 1px #fff5,0 1px 3px #120c0338
+  }
+  .face::before {
+    content:'';position:absolute;top:1px;width:3px;height:3px;
+    border-radius:50%;background:currentColor
+  }
+  #themeToggle :global(svg) {display:none;width:57%;height:57%}
+  #themeToggle[data-mode=dark] .moon, #themeToggle[data-mode=light] .sun,
+  #themeToggle:is([data-mode=system],:not([data-mode])) .system {display:block}
+  @media(prefers-reduced-motion:no-preference){
+    #themeToggle::before {transition:transform .28s cubic-bezier(.2,.85,.3,1.2)}
+  }
 </style>

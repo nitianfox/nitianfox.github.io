@@ -56,9 +56,9 @@ const btnDisabledProps = "text-[var(--text-color-30)] border-[var(--button-borde
 <nav data-aos="fade-up" class="flex flex-row justify-between items-center gap-1 my-8 max-w-[var(--page-width)] mx-auto text-sm">
   
   <a 
-    href={showPrevious ? getRelativeLocaleUrl(currentLang, getPageUrl(currentPage - 1)) : "#"} 
+    href={showPrevious ? getRelativeLocaleUrl(currentLang, getPageUrl(currentPage - 1)) : undefined}
     class={`${btnBaseClass} ${showPrevious ? btnActiveProps : btnDisabledProps}`}
-    aria-label="Previous Page"
+    aria-label={t("pageNavigation.previous")} aria-disabled={!showPrevious} tabindex={showPrevious ? undefined : -1}
   >
     <svg class="w-5 h-5 md:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -83,6 +83,7 @@ const btnDisabledProps = "text-[var(--text-color-30)] border-[var(--button-borde
       const isCurrent = p === currentPage;
       return (
         <a
+          aria-current={isCurrent ? 'page' : undefined}
           href={getRelativeLocaleUrl(currentLang, getPageUrl(p as number))}
           class={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg border transition duration-200 
             ${isCurrent 
@@ -97,9 +98,9 @@ const btnDisabledProps = "text-[var(--text-color-30)] border-[var(--button-borde
   </div>
 
   <a 
-    href={showNext ? getRelativeLocaleUrl(currentLang, getPageUrl(currentPage + 1)) : "#"} 
+    href={showNext ? getRelativeLocaleUrl(currentLang, getPageUrl(currentPage + 1)) : undefined}
     class={`${btnBaseClass} ${showNext ? btnActiveProps : btnDisabledProps}`}
-    aria-label="Next Page"
+    aria-label={t("pageNavigation.next")} aria-disabled={!showNext} tabindex={showNext ? undefined : -1}
   >
     <span class="hidden md:inline">{t("pageNavigation.next")}</span>
     <svg class="w-5 h-5 md:ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

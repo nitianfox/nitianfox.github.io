@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { spring } from 'svelte/motion';
+	import { spring, prefersReducedMotion } from 'svelte/motion';
 	import { siteConfig } from "@/config";
 	import i18nit from '@i18n/translation'
 
@@ -18,12 +18,12 @@
 		damping: 0.7
 	});
 
-	// 同步动画索引
-	// 注意：Svelte 5 的 spring 没有 jump()，要「瞬间到位」得用 set(value, { instant: true })。
-	// 这里保持原有的弹簧过渡，不做减弱动画的特殊分支（全局降级已移除，见 global.css 说明）
 	$effect(() => {
-		focusSpring.set(activeIndex);
+		focusSpring.set(activeIndex, { hard: prefersReducedMotion.current });
 	});
+	function scrollMode() {
+		return prefersReducedMotion.current ? 'instant' : 'smooth';
+	}
 
 	// 基础逻辑计算
 	let minDepth = $derived(headings.length > 0 ? Math.min(...headings.map(h => h.depth)) : 0);
@@ -59,21 +59,16 @@
 			if (activeItem) {
 				const containerHeight = tocListElement.clientHeight;
 				const targetScroll = activeItem.offsetTop - containerHeight / 2 + (activeItem.clientHeight / 2);
-				tocListElement.scrollTo({ top: targetScroll, behavior: 'smooth' });
+				tocListElement.scrollTo({ top: targetScroll, behavior: scrollMode() });
 			}
 		}
 	}
 
-	// 动态样式算法：基于弹簧数值计算透明度与字重
-	// 透明度取两位小数：数值不变时字符串也不变，Svelte 会跳过这次 DOM 写入
+	// 只把强调色过渡到次级文字色，远处的条目也要保持可读。
 	function getSpringStyle(index, currentSpring) {
 		const distance = Math.abs(index - currentSpring);
-		// 距离当前激活项越近，越明显
-		const opacity = Math.round(Math.max(0.2, 1 - distance * 0.2) * 100) / 100;
-		// 只有距离非常近时才加粗
-		const fontWeight = distance < 0.5 ? '700' : '400';
-		
-		return `opacity: ${opacity}; font-weight: ${fontWeight};`;
+		const emphasis = Math.max(0, 100 - Math.round(distance * 45));
+		return `color: color-mix(in srgb, var(--text-color) ${emphasis}%, var(--text-color-70)); font-weight: ${distance < 0.5 ? 700 : 400}`;
 	}
 
 	onMount(() => {
@@ -125,18 +120,19 @@
 		<ul 
 			bind:this={tocListElement}
 			class="overflow-y-auto space-y-2 pr-4 no-scrollbar"
-			style="scrollbar-width: none; scroll-behavior: smooth;"
+			style="scrollbar-width: none;"
 		>
 			{#each filteredHeadings as heading, i}
 				<li>
 					<a
 						href={`#${heading.slug}`}
+						aria-current={activeIndex === i ? 'location' : undefined}
 						class="block py-1 text-sm transition-colors duration-300 hover:text-[var(--link-color)]"
 						style:padding-left="{(heading.depth - minDepth) * 1.2}rem" 
 						style={getSpringStyle(i, $focusSpring)}
 						onclick={(e) => {
 							e.preventDefault();
-							document.getElementById(heading.slug)?.scrollIntoView({ behavior: 'smooth' });
+							document.getElementById(heading.slug)?.scrollIntoView({ behavior: scrollMode() });
 						}}
 					>
 						{heading.text}
@@ -155,8 +151,12 @@
 	
 	a {
 		display: block;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
+		outline-offset: -2px;
+	}
+	a:is(:hover, :focus-visible, [aria-current=location]) {
+		color: var(--link-color) !important;
+		text-decoration: underline;
+		text-underline-offset: .25em;
 	}
 </style>

@@ -2,10 +2,8 @@
 import "@styles/global.css"
 import { Icon } from "astro-icon/components"
 import { profileConfig, siteConfig } from "@/config"
-import ThemeIcon from "./control/ThemeIcon.astro"
 import { baseUrl } from "@utils/urlUtils"
 import Studio from './control/Studio.astro'
-import MusicPlayer from '@components/MusicPlayer.astro'
 
 import { i18n } from "astro:config/client";
 import i18nit from '@i18n/translation'
@@ -113,9 +111,6 @@ if (profileConfig.indexPage) {
         <button id="search-button" aria-haspopup="dialog" aria-controls="search-modal" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Search">
             <Icon name="fa6-solid:magnifying-glass" class="w-4 h-4" />
         </button>
-        <!-- Dark Mode -->
-        <ThemeIcon class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] rounded-lg hover:text-current active:scale-90 border border-[var(--button-border-color)] transition duration-300"/>
-        <MusicPlayer />
         <Studio />
         <!-- Language Switcher -->
         {showLanguageSwitcher && <div class="relative">
@@ -224,7 +219,7 @@ if (profileConfig.indexPage) {
         <div class="mt-2">
         <div class="w-[90%] mx-auto border-t border-[var(--button-border-color)]"></div>
         <div class="px-2 pt-1 pb-3">
-            <button id="mobile-category-toggle" aria-expanded="false" data-i18n-labels={JSON.stringify(i18nLabels("category"))} class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg hover:bg-[var(--button-hover-color)] transition-colors">
+            <button id="mobile-category-toggle" aria-controls="mobile-category-list" aria-expanded="false" data-i18n-labels={JSON.stringify(i18nLabels("category"))} class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg hover:bg-[var(--button-hover-color)] transition-colors">
                 <span class="flex items-center gap-3 text-[var(--text-color)]">
                     <Icon name="fa6-solid:tags" class="w-4 h-4 opacity-70" />
                     <span data-i18n-text>{t("category")}</span>
@@ -233,7 +228,7 @@ if (profileConfig.indexPage) {
             </button>
 
             <!-- data-archives：同步脚本要用它拼「取消筛选」的链接（要带当前语言前缀） -->
-            <div id="mobile-category-list" data-archives={archivesPage} class="overflow-hidden transition-[max-height] duration-300 ease-in-out" style="max-height: 0px">
+            <div id="mobile-category-list" inert data-archives={archivesPage} class="overflow-hidden transition-[max-height] duration-300 ease-in-out" style="max-height: 0px">
                 <ul class="flex flex-wrap gap-2 px-3 pt-3 pb-1">
                     {categories.map(cat => {
                         const labels = Object.fromEntries(localeCodes.map(code => [code, categoryLabel(cat, code)]));
@@ -300,6 +295,10 @@ if (profileConfig.indexPage) {
     #header-bar .header-tools {gap:3px;padding-left:0}
     #header-bar .header-tools > button, #header-bar .header-tools > div > button {width:36px}
   }
+  @media (max-width: 306px) {
+    #header-bar .wordmark {font-size:15px;white-space:nowrap}
+    #header-bar .header-tools > button, #header-bar .header-tools > div > button {width:32px}
+  }
   @media (max-width: 365px) {
     #header-bar .header-logo img {display:none}
     #header-bar .header-tools {gap:2px}
@@ -310,7 +309,7 @@ if (profileConfig.indexPage) {
   @media (max-width: 767px) {
     #main-header {
       /* 半透明主题背景 + blur 实现毛玻璃。*/
-      background-color: color-mix(in srgb, var(--bg-color) 40%, transparent);
+      background-color: color-mix(in srgb, var(--bg-color) 86%, transparent);
       /* 注意：构建时的 CSS 压缩器会把 backdrop-filter 与 -webkit-backdrop-filter 当作同一属性合并，
          只保留后写的那一条。因此标准属性必须单独放进 @supports 规则里，否则构建后会被删掉，
          导致 Firefox 等只支持标准属性的浏览器在 preview 里失去毛玻璃效果。 */
@@ -353,8 +352,8 @@ if (profileConfig.indexPage) {
     /* border-color 透明 ≠ 没有边框：宽度还在，吸顶时不会跳 1px 布局，
        moveNavIndicator() 减掉的也正是这 1px */
     border-color: color-mix(in srgb, var(--button-border-color) calc(var(--nav-chrome, 1) * 100%), transparent);
-    /* ⚠️ 这里的 65% 是「毛玻璃的实心程度」，调它就能整体加减透明度 */
-    background-color: color-mix(in srgb, var(--bg-color) calc(var(--nav-chrome, 1) * 65%), transparent);
+    /* ⚠️ 这里的 86% 是「毛玻璃的实心程度」，调它就能整体加减透明度 */
+    background-color: color-mix(in srgb, var(--bg-color) calc(var(--nav-chrome, 1) * 86%), transparent);
     box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow-color) calc(var(--nav-chrome, 1) * 100%), transparent);
     /* 注意：与 #main-header 同理，构建时的 CSS 压缩器会把 backdrop-filter 与
        -webkit-backdrop-filter 当作同一属性合并、只保留后写的那条，
@@ -487,7 +486,7 @@ function initMobileNav() {
         menuScrollLocked = false;
         unlockPageScroll();
       }
-    }, 300);
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
   }
 
   // 注意：菜单按钮在 swup 容器外的顶栏里、不会被重建，用 onclick 赋值避免重复绑定
@@ -495,7 +494,7 @@ function initMobileNav() {
   container.onkeydown = (e) => {
     if (e.key === 'Escape') closeMenu();
     if (e.key !== 'Tab') return;
-    const controls = [...container.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
+    const controls = [...container.querySelectorAll('a, button')].filter(el => !el.closest('[inert]') && el.getClientRects().length);
     const first = controls[0], last = controls.at(-1);
     if (e.shiftKey && e.target === first || !e.shiftKey && e.target === last) {
       e.preventDefault();
@@ -581,6 +580,7 @@ function initCategoryAccordion() {
   toggle.onclick = () => {
     // 用 max-height 过渡实现收起/展开，避免 grid-template-rows 过渡导致的反复重排卡顿
     const collapsed = list.style.maxHeight === '0px' || list.style.maxHeight === '0rem' || list.style.maxHeight === '0';
+    list.inert = !collapsed;
     list.style.maxHeight = collapsed ? '20rem' : '0px';
     // 箭头方向与面板状态对应：展开(下拉)时朝上，折叠(上拉)时朝下
     chevron?.classList.toggle('rotate-180', collapsed);

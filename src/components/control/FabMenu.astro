@@ -28,14 +28,19 @@ const tocHeadings = headings.filter(h => h.depth > 1 && h.depth < 5);
 ---
 
 <div 
-  id="fabMenu" 
+  id="fabMenu" inert
   class="fixed bottom-[5vh] lg:bottom-[13.5vh] right-[7vw] lg:left-[var(--toc-offset-left)] w-10 h-10 z-[1000] transition-opacity duration-300 opacity-0 pointer-events-none"
   data-scroll-distance={scrollToTopDistance}
 >
-  <div id="menuItems" class="absolute bottom-full left-0 mb-3 flex flex-col items-center gap-3 transition duration-300 ease-out translate-y-10 opacity-0 pointer-events-none [.is-active_&]:translate-y-0 [.is-active_&]:opacity-100 [.is-active_&]:pointer-events-auto">
+  <button id="menuTrigger" aria-expanded="false" aria-controls="menuItems" title={t("button.meun")} class="w-full h-full rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition duration-300 shadow-none backdrop-blur bg-[var(--bg-color)]/90 active:scale-95 hover:bg-[var(--button-hover-color)]">
+    <Icon name="fa6-solid:ellipsis" class="absolute text-lg text-[var(--text-color)] transition duration-300 opacity-100 rotate-0 [.is-active_&]:opacity-0 [.is-active_&]:rotate-90" />
+    <Icon name="fa6-solid:xmark" class="absolute text-lg text-[var(--text-color)] transition duration-300 opacity-0 -rotate-90 [.is-active_&]:opacity-100 [.is-active_&]:rotate-0" />
+  </button>
+
+  <div id="menuItems" inert class="absolute bottom-full left-0 mb-3 flex flex-col items-center gap-3 transition duration-300 ease-out translate-y-10 opacity-0 pointer-events-none [.is-active_&]:translate-y-0 [.is-active_&]:opacity-100 [.is-active_&]:pointer-events-auto">
     
     {showBackTop && (
-      <button id="backTop" title={t("button.backToTop")} class="relative w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/20 hover:bg-[var(--button-hover-color)]">
+      <button id="backTop" title={t("button.backToTop")} class="relative w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/90 hover:bg-[var(--button-hover-color)]">
         <svg class="absolute -top-[1px] -left-[1px] w-[calc(100%+2px)] h-[calc(100%+2px)] -rotate-90 overflow-visible" viewBox="0 0 40 40">
           <circle 
             id="progress-circle" 
@@ -52,37 +57,32 @@ const tocHeadings = headings.filter(h => h.depth > 1 && h.depth < 5);
     )}
 
     {tocHeadings.length > 0 && (
-      <button id="tocTrigger" title={t("button.toc") || "目录"} class="lg:hidden w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/20 hover:bg-[var(--button-hover-color)]">
+      <button id="tocTrigger" aria-controls="tocPanel" aria-expanded="false" title={t("button.toc") || "目录"} class="lg:hidden w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/90 hover:bg-[var(--button-hover-color)]">
         <Icon name="fa6-solid:list-ul" class="text-lg text-[var(--text-color)]" />
       </button>
     )}
 
     {showBackBottom && (
-      <button id="backBottom" title={t("button.backToBottom")} class="w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/20 hover:bg-[var(--button-hover-color)]">
+      <button id="backBottom" title={t("button.backToBottom")} class="w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/90 hover:bg-[var(--button-hover-color)]">
         <Icon name="fa6-solid:arrow-down" class="text-lg text-[var(--text-color)]" />
       </button>
     )}
 
     {showComment && (
-      <button id="backComment" title={t("button.backToComments")} class="w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/20 hover:bg-[var(--button-hover-color)]">
+      <button id="backComment" title={t("button.backToComments")} class="w-10 h-10 rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition-transform duration-200 active:scale-90 shadow-none backdrop-blur bg-[var(--bg-color)]/90 hover:bg-[var(--button-hover-color)]">
         <Icon name="material-symbols:comment-outline-rounded" class="text-lg text-[var(--text-color)]" />
       </button>
     )}
   </div>
 
-  <button id="menuTrigger" title={t("button.meun")} class="w-full h-full rounded-full border border-[var(--text-color)]/20 cursor-pointer flex items-center justify-center transition duration-300 shadow-none backdrop-blur bg-[var(--bg-color)]/20 active:scale-95 hover:bg-[var(--button-hover-color)]">
-    <Icon name="fa6-solid:ellipsis" class="absolute text-lg text-[var(--text-color)] transition duration-300 opacity-100 rotate-0 [.is-active_&]:opacity-0 [.is-active_&]:rotate-90" />
-    <Icon name="fa6-solid:xmark" class="absolute text-lg text-[var(--text-color)] transition duration-300 opacity-0 -rotate-90 [.is-active_&]:opacity-100 [.is-active_&]:rotate-0" />
-  </button>
-
   {tocHeadings.length > 0 && (
     <div 
-      id="tocPanel" 
+      id="tocPanel" inert
       class="lg:hidden absolute bottom-25 right-0 lg:bottom-0 lg:left-14 w-60 lg:w-72 max-h-[60vh] flex flex-col bg-[var(--bg-color)]/95 backdrop-blur-lg border border-[var(--text-color)]/20 rounded-2xl shadow-2xl transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] origin-bottom-right lg:origin-bottom-left scale-50 opacity-0 pointer-events-none translate-y-4 lg:translate-y-0 lg:-translate-x-4 [.toc-active_&]:scale-100 [.toc-active_&]:opacity-100 [.toc-active_&]:pointer-events-auto [.toc-active_&]:translate-y-0 [.toc-active_&]:translate-x-0 z-[1001]"
     >
       <div class="px-4 py-3 border-b border-[var(--text-color)]/10 font-bold text-sm text-[var(--text-color)] flex justify-between items-center bg-[var(--button-hover-color)] rounded-t-2xl">
         <span>{t("button.toc")}</span>
-        <button id="closeToc" class="opacity-50 hover:opacity-100 transition-opacity p-1">
+        <button id="closeToc" aria-label={currentLang === 'en' ? 'Close contents' : '关闭目录'} class="w-10 h-10 grid place-items-center rounded-md hover:bg-[var(--button-hover-color)]">
           <Icon name="fa6-solid:xmark" class="text-sm text-[var(--text-color)]" />
         </button>
       </div>
@@ -125,10 +125,38 @@ function initFabMenu() {
   const closeToc = document.getElementById('closeToc');
   const tocLinks = document.querySelectorAll('.toc-link');
   
-  if (!container || !trigger) return;
+  const menu = document.getElementById('menuItems');
+  const toc = document.getElementById('tocPanel');
+  if (!container || !trigger || !menu) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const behavior = () => motion.matches ? 'instant' : 'smooth';
+
 
   const threshold = parseInt(container.dataset.scrollDistance) || 100;
-  let isTocOpen = false;
+  let isTocOpen = container.classList.contains('toc-active');
+
+  function setContents(open: boolean) {
+    isTocOpen = open;
+    container.classList.toggle('toc-active', open);
+    tocTrigger?.setAttribute('aria-expanded', String(open));
+    if (!open && toc?.contains(document.activeElement)) tocTrigger?.focus({preventScroll:true});
+    if (toc) toc.inert = !open;
+    if (open) {
+      scrollPosOnTocOpen = window.scrollY;
+      closeToc?.focus({preventScroll:true});
+    }
+  }
+
+  function setExpanded(open: boolean) {
+    if (!open) {
+      setContents(false);
+      if (menu.contains(document.activeElement)) trigger.focus({preventScroll:true});
+    }
+    container.classList.toggle('is-active', open);
+    menu.inert = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+  }
+
   let scrollPosOnTocOpen = 0;
 
   // ---- 滚动处理：rAF 合并 + 缓存文档高度 + 进度条去抖 ----
@@ -150,20 +178,20 @@ function initFabMenu() {
     const visible = scrollTop > threshold;
     if (visible !== lastVisible) {
       lastVisible = visible;
+      container.inert = !visible;
       if (visible) {
         container.classList.remove('opacity-0', 'pointer-events-none');
         container.classList.add('opacity-100', 'pointer-events-auto');
       } else {
         container.classList.add('opacity-0', 'pointer-events-none');
-        container.classList.remove('opacity-100', 'pointer-events-auto', 'is-active', 'toc-active');
-        isTocOpen = false; // 回到顶部时同时关闭目录状态
+        container.classList.remove('opacity-100', 'pointer-events-auto');
+        setExpanded(false);
       }
     }
 
     // 滑动页面时平滑关闭目录 (设置 50px 的缓冲阈值，防止误触)
     if (isTocOpen && Math.abs(scrollTop - scrollPosOnTocOpen) > 50) {
-      isTocOpen = false;
-      container.classList.remove('toc-active');
+      setContents(false);
     }
 
     // 更新进度条
@@ -192,40 +220,22 @@ function initFabMenu() {
   // 目录高亮观察器（换页时必须断开，否则会持续观察已卸载的标题节点）
   let tocObserver = null;
 
-  // 主按钮切换
-  trigger.onclick = (e) => {
+  trigger.onclick = () => setExpanded(menu.inert);
+  if (tocTrigger) tocTrigger.onclick = () => setContents(!isTocOpen);
+  if (closeToc) closeToc.onclick = () => setContents(false);
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || menu.inert) return;
+    if (isTocOpen) setContents(false);
+    else setExpanded(false);
     e.stopPropagation();
-    container.classList.toggle('is-active');
-    // 如果关闭了主菜单，也一并关闭目录
-    if (!container.classList.contains('is-active')) {
-      isTocOpen = false;
-      container.classList.remove('toc-active');
-    }
+  };
+  container.onkeydown = onKey;
+  container.onfocusout = e => {
+    if (e.relatedTarget instanceof Node && !container.contains(e.relatedTarget)) setExpanded(false);
   };
 
-  // 目录按钮触发
-  if (tocTrigger) {
-    tocTrigger.onclick = (e) => {
-      e.stopPropagation();
-      isTocOpen = !isTocOpen;
-      container.classList.toggle('toc-active', isTocOpen);
-      // 记录打开目录时的滚动位置
-      if (isTocOpen) {
-        scrollPosOnTocOpen = window.scrollY || document.documentElement.scrollTop;
-      }
-    };
-  }
-
-  // 关闭目录按钮
-  if (closeToc) {
-    closeToc.onclick = (e) => {
-      e.stopPropagation();
-      isTocOpen = false;
-      container.classList.remove('toc-active');
-    };
-  }
-
-tocLinks.forEach(link => {
+  tocLinks.forEach(link => {
     link.onclick = (e) => {
       e.preventDefault(); // 阻止默认的锚点跳转，以便使用平滑滚动
       
@@ -246,12 +256,11 @@ tocLinks.forEach(link => {
 
         window.scrollTo({
           top: offsetPosition,
-          behavior: 'smooth'
+          behavior: behavior()
         });
         
         // 缩起目录面板
-        isTocOpen = false;
-        container.classList.remove('toc-active');
+        setContents(false);
       }
     };
   });
@@ -292,18 +301,16 @@ tocLinks.forEach(link => {
   // 回到顶部
   if (backTop) {
     backTop.onclick = () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      container.classList.remove('is-active', 'toc-active');
-      isTocOpen = false;
+      window.scrollTo({ top: 0, behavior: behavior() });
+      setExpanded(false);
     };
   }
 
   // 回到底部
   if (backBottom) {
     backBottom.onclick = () => {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-      container.classList.remove('is-active', 'toc-active');
-      isTocOpen = false;
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: behavior() });
+      setExpanded(false);
     };
   }
 
@@ -311,17 +318,15 @@ tocLinks.forEach(link => {
   if (backComment) {
     backComment.onclick = () => {
       const comments = document.getElementById('comments');
-      comments.scrollIntoView({ behavior: 'smooth' });
-      container.classList.remove('is-active', 'toc-active');
-      isTocOpen = false;
+      comments?.scrollIntoView({ behavior: behavior() });
+      setExpanded(false);
     };
   }
 
   // 点击外部关闭所有展开项
   const onDocumentClick = (e) => {
-    if (!container.contains(e.target)) {
-      container.classList.remove('is-active', 'toc-active');
-      isTocOpen = false;
+    if (!menu.inert && !container.contains(e.target)) {
+      setExpanded(false);
     }
   };
 

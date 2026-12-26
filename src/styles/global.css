@@ -12,7 +12,7 @@
 
   body {
     @apply bg-[--bg-color] text-[--text-color];
-    font-family: "Noto Serif SC", "Times New Roman", "STZhongsong", serif;
+    font-family: var(--ui-font);
     overflow-y: scroll;
   }
 
@@ -74,4 +74,20 @@
   [data-aos] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
   html { scroll-behavior: auto !important; }
   .image-wrapper, .image-wrapper img, [data-aos], #bgm-bg { transition-duration: .01ms !important; }
+}
+
+/* 保护窄屏上的英文型号、连续文件名和多语言标题。 */
+main :is(h1,h2,h3,h4,.title,.project-title,.recent strong,.match strong,.work-card,.copy,.specs) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#post-feed .content, #post-feed .title > span { min-width: 0; }
+#post-feed .title svg { flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(#main-header,#mobile-menu-container,#fabMenu,#post-feed,aside),
+  :is(#main-header,#mobile-menu-container,#fabMenu,#post-feed,aside) * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+  #post-feed .cover:hover .image-wrapper, .postcard-bg-mode:hover > .bg-image .image-wrapper { transform: none; }
 }

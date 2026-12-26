@@ -21,7 +21,7 @@ const Frame = detail ? 'div' : 'a'
     <img src={views[0].src} alt={title+' · '+views[0].label} width="1200" height="675"
       decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}/>
   </Frame>
-  <div class="angles" role="group" aria-label={title} hidden>
+  <div class="angles" role="group" aria-label={title} data-wait>
     {views.map(({src,label},i)=><button type="button" data-src={src} aria-pressed={i===0} data-alt={title+' · '+label}>{label}</button>)}
   </div>
   <span role="status" data-load-error></span>
@@ -34,8 +34,8 @@ const Frame = detail ? 'div' : 'a'
     document.querySelectorAll<HTMLElement>('[data-angles]').forEach(figure=>{
       const buttons = figure.querySelectorAll<HTMLButtonElement>('button')
       const group = figure.querySelector<HTMLElement>('.angles')!
-      if (!group.hidden) return
-      group.hidden = false
+      if (!group.hasAttribute('data-wait')) return
+      group.removeAttribute('data-wait')
       const frame = figure.querySelector<HTMLElement>('.view')!
       for (const button of buttons) {
         button.onclick = () => reveal(frame,button.dataset.src!,button.dataset.alt!,button,()=>{
@@ -50,9 +50,12 @@ const Frame = detail ? 'div' : 'a'
   figcaption strong {display:block;font-size:1.08rem;color:var(--text-color);margin-bottom:.25rem}
   .view {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:.4rem;background:var(--button-hover-color)}
   .view :global(img) {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--button-hover-color)}
-  .angles:not([hidden]) {display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.65rem}
-  button {cursor:pointer;padding:.42rem .8rem;min-height:37px;border-radius:.28rem;font:500 .83rem/1.5 var(--nt-mono);color:var(--text-color-70)}
+  /* 初始 HTML 预留按钮行，组件脚本就绪前不可操作。 */
+  .angles[data-wait] {visibility:hidden}
+  .angles {display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.65rem}
+  button {cursor:pointer;padding:.42rem .8rem;min-height:40px;min-width:40px;border-radius:.28rem;font:500 .83rem/1.5 var(--nt-mono);color:var(--text-color-70)}
   button:hover {background:var(--button-hover-color)}
   button[aria-pressed=true] {background:var(--text-color);color:var(--bg-color)}
-  @media(width<31rem){button{padding:.36rem .56rem;font-size:.78rem}.angles:not([hidden]){gap:.18rem}}
+  @media(scripting:none){.angles[data-wait]{display:none}}
+  @media(width<31rem){button{padding:.36rem .56rem;font-size:.78rem}.angles{gap:.18rem}}
 </style>
