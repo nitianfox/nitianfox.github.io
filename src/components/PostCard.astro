@@ -29,7 +29,7 @@ const { entry, title, description, image, pubDate, url, fallback, priority = fal
 const currentLang = Astro.currentLocale || i18n!.defaultLocale;
 const t = i18nit(currentLang);
 
-const pageUrl = getRelativeLocaleUrl(currentLang, "/blog/" + url);
+const pageUrl = getRelativeLocaleUrl(currentLang, `/blog/${url}/`);
 
 const { remarkPluginFrontmatter } = await render(entry);
 
@@ -37,7 +37,7 @@ const { remarkPluginFrontmatter } = await render(entry);
 const isBgMode = siteConfig.theme.postCard.imageMode === "background";
 ---
 
-<div data-aos="fade-up"  class:list={["block min-w-0 w-full max-w-[var(--page-width)] mx-auto my-6  rounded-xl shadow border border-[var(--button-border-color)] overflow-hidden", isBgMode && "postcard-bg-mode", isBgMode && image && "has-image"]}>
+<article data-aos="fade-up" class:list={["post-card block min-w-0 w-full max-w-[var(--page-width)] mx-auto mb-7 rounded-xl overflow-hidden", isBgMode && "postcard-bg-mode", isBgMode && image && "has-image"]}>
     {image && (
         <>
         {isBgMode ? (
@@ -45,14 +45,14 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
                 <ImageModule src={image} alt={title} class="w-full h-full" priority={priority} />
             </div>
         ) : (
-            <a href={pageUrl} class="cover h-60 overflow-hidden hover-scale block">
-                <ImageModule src={image} alt={title} class="w-full h-full object-cover" priority={priority} />
+            <a href={pageUrl} class="cover aspect-video sm:aspect-[2.15] overflow-hidden block">
+                <ImageModule src={image} alt={title} class="w-full h-full object-cover" sizes="(max-width: 862px) 90vw, 776px" priority={priority} />
             </a>
         )}
         </>
     )}
-    <div class="content p-6">
-        <a href={pageUrl} class="title text-xl font-semibold text-[var(--text-color)] mb-3 hover:text-[var(--link-color)] active:text-[var(--link-color)] flex items-center group transition-colors duration-300 ease-in-out">
+    <div class="content p-5 sm:p-7">
+        <h2><a href={pageUrl} class="title text-xl sm:text-2xl font-bold text-[var(--text-color)] mb-3 hover:text-[var(--link-color)] active:text-[var(--link-color)] flex items-center group transition-colors duration-300 ease-in-out">
             <span class="flex items-center">
                 {entry.data.pinTop > 0 && <Icon name="fluent:pin-24-filled" class="mr-1" />} {title}
             </span>
@@ -60,8 +60,8 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
                 name="fa6-solid:angle-right" 
                 class="ml-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transform md:translate-x-[-5px] md:group-hover:translate-x-0 transition duration-300 ease-in-out text-[var(--text-color)] group-hover:text-[var(--link-color)] group-active:text-[var(--link-color)]"
             />
-        </a>
-        <p class="description text-[var(--text-color-70)] leading-relaxed mt-2">
+        </a></h2>
+        <p class="description text-[var(--text-color-70)] leading-[1.85] text-[0.95rem] mt-2">
             {
                 fallback && (
                 <span class="self-center px-1 mr-2 text-sm text-[var(--text-color-70)] font-mono uppercase bg-[var(--button-hover-color)] rounded border border-[var(--button-border-color)]">{i18n!.defaultLocale}</span>
@@ -69,37 +69,45 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
             }
             {description}
         </p>
-        <div class="flex items-center justify-start text-sm text-[var(--text-color-70)] mt-4 space-x-4">
+        <div class="meta flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8rem] text-[var(--text-color-70)] mt-4">
             <p class="pubdate flex items-center whitespace-nowrap">
                 <Icon name="fa6-solid:calendar-days" class="mr-1"></Icon> 
                 <span class="py-1 px-1">{formatFullDate(pubDate, currentLang)}</span>
             </p>
-        </div>
-        <div class="flex flex-wrap items-center justify-start text-sm text-[var(--text-color-70)] mt-2 gap-2">
-            <p class="words flex items-center whitespace-nowrap mr-2">
+
+            <p class="words flex items-center whitespace-nowrap">
                 <Icon name="fa6-solid:pen-nib" class="mr-1"></Icon> 
                 <span class="py-1 px-1">{remarkPluginFrontmatter.words || 0} {t("pagecard.words")}</span>
             </p>
-            <p class="reading-time flex items-center whitespace-nowrap mr-2">
+            <p class="reading-time flex items-center whitespace-nowrap">
                 <Icon name="fa6-solid:clock" class="mr-1"></Icon> 
                 <span class="py-1 px-1">{remarkPluginFrontmatter.minutes || 0} {t("pagecard.minutes")}</span>
             </p>
-            <p class="flex items-center whitespace-nowrap mr-2">
+            <p class="flex items-center whitespace-nowrap">
                 <Icon name="fa6-solid:hashtag" class="mr-1"></Icon> 
                 <a href={getRelativeLocaleUrl(currentLang, `/archives/?category=${entry.data.category}`)} class="category-tag">{entry.data.category || t("pagecard.uncategorized")}</a>
             </p>
         </div>
     </div>
-</div>
+</article>
 
 <style is:global>
-.hover-scale {
-  transition: transform 0.3s ease;
+.post-card {
+  border: 1px solid color-mix(in srgb, var(--button-border-color) 75%, transparent);
+  background: var(--surface);
+  transition: border-color .2s;
 }
-
-.hover-scale:hover {
-  transform: scale(1.05);
+.post-card:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--link-color) 46%, transparent);
 }
+.post-card .meta { font-family: var(--ui-font); }
+@media (width < 40rem) {
+  .post-card .meta { column-gap: .6rem; }
+  .post-card .meta span, .post-card .meta a { padding-inline: 0; }
+}
+.post-card .meta svg { width: .85em; color: var(--link-color); }
+.post-card .cover .image-wrapper { transition: transform .35s ease; }
+.post-card .cover:hover .image-wrapper { transform: scale(1.02); }
 .category-tag {
   transition: all 0.3s ease;
   background-color: transparent;

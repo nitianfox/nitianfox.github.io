@@ -7,6 +7,11 @@ export function customFigurePlugin() {
     visit(tree, { type: 'element', tagName: 'img' }, (node, index, parent) => {
       if (index === undefined || !parent) return;
 
+      // public 路径的 GIF 等不会经过 Astro 图片处理，显式推迟屏外加载。
+      if (String(node.properties.src).startsWith('/')) {
+        node.properties.loading ??= 'lazy';
+        node.properties.decoding ??= 'async';
+      }
       const title = node.properties?.title;
       const figureChildren: Element['children'] = [node];
 

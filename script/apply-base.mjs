@@ -19,8 +19,8 @@ const info = {
   siteUrl: process.env.SITE_URL || '',
   basePath: raw,
   baseApplied: base || '(根目录)',
-  repo: process.env.GITHUB_REPOSITORY || '(本地构建)',
-  commit: process.env.GITHUB_SHA || '',
+  repo: process.env.GITHUB_REPOSITORY || (process.env.CF_PAGES ? '(Cloudflare Pages)' : '(本地构建)'),
+  commit: process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || '',
   runId: process.env.GITHUB_RUN_ID || '',
 };
 fs.writeFileSync(path.join(DIST, 'build-info.json'), JSON.stringify(info, null, 2), 'utf8');
@@ -66,10 +66,6 @@ const walk = (dir) => {
   }
 };
 
-if (!fs.existsSync(DIST)) {
-  console.error('[apply-base] 找不到 dist 目录，先跑 astro build');
-  process.exit(1);
-}
 walk(DIST);
 
 

@@ -1,9 +1,10 @@
 ---
 // 本地背景音乐 + 播放时的背景壁纸（从按钮位置圆形扩散铺满，暂停收回）
-const src = "/music/intro-another-line.mp3";
+import { baseUrl } from '@utils/urlUtils'
+const src = baseUrl('/music/intro-another-line.mp3');
 ---
 <div class="relative" id="bgm-wrap" data-src={src}>
-  <button id="bgm-button" type="button" aria-label="背景音乐"
+  <button id="bgm-button" type="button" aria-pressed="false" aria-label="背景音乐"
     class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300">
     <svg id="bgm-icon-off" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/><path d="M3.3 2.3 1.9 3.7l18.4 18.4 1.4-1.4z"/></svg>
     <svg id="bgm-icon-on" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display:none"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
@@ -16,12 +17,13 @@ const src = "/music/intro-another-line.mp3";
 <style>
   #bgm-bg {
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: url('/music/bg.jpg') center / cover no-repeat;
+    background: center / cover no-repeat;
     /* 从按钮位置开始的圆：默认半径为 0（看不见） */
     clip-path: circle(0px at var(--bgm-x, 100%) var(--bgm-y, 40px));
     transition: clip-path .95s cubic-bezier(.33, 0, .2, 1);
   }
   /* 随主题色的薄纱：浅色下压亮、深色下压暗，保证文字可读 */
+  #bgm-bg.has-wallpaper { background-image: url('/music/bg.jpg'); }
   #bgm-bg::after { content: ''; position: absolute; inset: 0; background: var(--bg-color); opacity: .74; }
   :global(html.bgm-on body) {
     background-color: transparent !important;
@@ -46,6 +48,7 @@ const src = "/music/intro-another-line.mp3";
 
     let userPaused = false;   // 用户在本页手动暂停过就不再自动播放
     let lastPath = location.pathname;
+    let hideTimer: number | undefined;
 
     // 进入「摄影」栏目时自动尝试播放（浏览器若拦截则静默失败，点按钮仍可播放）
     const inPhotos = () => /\/photos\//.test(location.pathname);
@@ -60,7 +63,7 @@ const src = "/music/intro-another-line.mp3";
         audio.play().catch(() => {});
       }
     };
-    setInterval(maybeAutoPlay, 1000);
+    document.addEventListener('astro:page-load', maybeAutoPlay);
     // 延迟到 setOrigin 定义之后再执行，避免 TDZ 报错
     setTimeout(() => { if (inPhotos()) { setOrigin(); audio.play().catch(() => {}); } }, 0);
 
@@ -92,6 +95,9 @@ const src = "/music/intro-another-line.mp3";
 
     audio.addEventListener('play', () => {
       setOrigin();
+      clearTimeout(hideTimer);
+      bg.classList.add('has-wallpaper');
+      btn.setAttribute('aria-pressed', 'true');
       document.documentElement.classList.add('bgm-on');
       // 下一帧再设半径，保证过渡动画生效
       requestAnimationFrame(() => {
@@ -104,7 +110,8 @@ const src = "/music/intro-another-line.mp3";
     audio.addEventListener('pause', () => {
       setOrigin();
       bg.style.clipPath = 'circle(0px at ' + bg.style.getPropertyValue('--bgm-x') + ' ' + bg.style.getPropertyValue('--bgm-y') + ')';
-      setTimeout(() => document.documentElement.classList.remove('bgm-on'), 950);
+      btn.setAttribute('aria-pressed', 'false');
+      hideTimer = window.setTimeout(() => document.documentElement.classList.remove('bgm-on'), 950);
       if (off) off.style.display = '';
       if (on) on.style.display = 'none';
     });

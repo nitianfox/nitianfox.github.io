@@ -11,7 +11,7 @@ import Comments from '@components/comment/Comments.svelte'
 import Twikoo from '@components/comment/thirdparty/twikoo.astro'
 import BlogNavi from '@components/control/BlogNavi.astro'
 
-import { getCollection, render } from 'astro:content'
+import { render } from 'astro:content'
 import { i18n } from "astro:config/client";
 import i18nit from '@i18n/translation'
 import { Icon } from "astro-icon/components";
@@ -59,12 +59,11 @@ export async function getStaticPaths() {
     return paths;
 }
 const { entry, prev, next } = Astro.props;
-const { Content, headings } = await render(entry); // 获取渲染后的正文内容
+const { Content, headings, remarkPluginFrontmatter } = await render(entry); // 获取渲染后的正文内容
 
 const pageTitle = entry.data.title + ' - ' + siteConfig.title;
 const image = blogCoverUrl(entry.data.image, entry.id);
 
-const { remarkPluginFrontmatter } = await render(entry);
 
 // ---- SEO：分享图（构建期转成 jpg）与文章结构化数据 ----
 const shareImage = await coverShareImage(entry.data.image, entry.id);
@@ -95,9 +94,9 @@ const postJsonLd = articleJsonLd({
     markdownFont={true}
 >
     <div class="mx-auto w-full max-w-[var(--page-width)] py-8 md:mt-0 mt-18">
-        <div class="mb-18 text-center">
-            <h1 class="font-bold text-3xl mb-2 pt-10 text-[var(--text-color)]">{ entry.data.title }</h1>
-            <p class="flex flex-wrap items-center justify-center font-bold text-[var(--text-color-70)] mt-6">
+        <div class="mb-8 md:mb-10 text-center">
+            <h1 class="font-bold text-2xl sm:text-3xl leading-snug text-balance mb-2 pt-2 text-[var(--text-color)]">{ entry.data.title }</h1>
+            <p class="flex flex-wrap items-center justify-center text-sm text-[var(--text-color-70)] mt-4">
                 <Icon name="fa6-solid:calendar-days" class="mr-2"></Icon>
                 <span> { formatFullDate(entry.data.pubDate, currentLang) }</span>
             </p>
@@ -119,7 +118,7 @@ const postJsonLd = articleJsonLd({
             </div>
         </div>
         {image && (
-            <div class="cover overflow-hidden">
+            <div class="cover overflow-hidden rounded-lg">
                 {/* 文章封面通常就是本页的 LCP 元素：优先加载 */}
                 <ImageModule src={image} alt={entry.data.title} class="w-full h-full object-cover" priority />
             </div>

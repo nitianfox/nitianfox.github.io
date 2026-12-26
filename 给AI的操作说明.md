@@ -1,6 +1,6 @@
 # 给 AI 的操作说明（改这个站前先读）
 
-站主不写代码：他说要加文章、换图、改文案，你负责做完并发布上线。
+先看 README、本文和自定义指南。涉及后台时读 cms/AGENTS.md。确认本次授权范围，完成修改和验证，发布与回滚按 README 执行。
 
 ## 一、三条铁律
 
@@ -41,14 +41,14 @@ pinTop: 0
 
 | 位置 | 内容 |
 | --- | --- |
-| `src/content/blog/works/<id>/zh-cn.md` | 正文；frontmatter 的 `category` 决定进哪个分区 |
+| `src/content/blog/works/<id>/zh-cn.md` | 正文；frontmatter 的 `category` 用于归档，作品分区在 `portfolio.json` 中指定 |
 | `src/content/blog/works/<id>/cover.jpg` + `01.jpg`… | 配图（最大边 1200px、JPEG q80） |
-| `public/works/thumb/<id>.webp` | 作品集卡片封面（400px；页面**只**用这一张） |
+| `public/works/thumb/<id>.webp` | 作品集卡片封面（长边 400px。合集与缺图回退见自定义指南） |
 | `src/data/portfolio.json` | 该条目的标题 / 时间 / 工具 / 标签 / 封面路径 / `weight` |
 
-**加一件新作品**：从工作目录（例如 `D:\手机壳\输出`、`D:\1产线动画\车顶架\ai生图`）把图拷进文章目录并压到 1200px →
+**加一件新作品**：从已核对的工作目录把图拷进文章目录并压到 1200px →
 出一张 400px webp 当卡片封面 → 把条目块并进 `portfolio.json` 对应分区的 `works`
-（该分区 `count` 与顶层 `total` 各 +1）→ `pnpm build`（当前 **173** 页）→ `node D:\agent\audit-links.mjs`（应为 0 坏链）。
+（该分区 `count` 与顶层 `total` 各 +1）→ `pnpm build` → `pnpm audit:site` → `pnpm preview` 实测列表、详情和两种语言。
 
 **权重**（`portfolio.json` 的 `weight`）只影响排序与「代表作」角标：
 
@@ -81,22 +81,16 @@ pinTop: 0
 
 1. **别用 `pnpm momo update`**（模板自带的更新命令，会把改过的代码覆盖回去；本项目里已删掉）。
 2. **线上是三个地址**：`204041.xyz`（主域）、`ntfox.pages.dev`、`nitianfox.github.io`。canonical 与 sitemap 统一指向主域，**换域名只改 `src/config.ts` 的 `rootSiteUrl`**。
-3. **推送网络**：GitHub 直连常超时，`publish.ps1` 会自动走代理 `127.0.0.1:7890`（FlClash）；代理没开就直连，失败就开代理重跑。
+3. **推送网络**：Windows 发布脚本会使用可用的本地代理。推送中断时先核对远端提交，避免重复发布。
 4. **子路径部署**：当前三个地址都在根路径（`base` = `/`）；要放到子路径就设环境变量 `BASE_PATH`，构建后由 `script/apply-base.mjs` 重写绝对地址（CSS 里的 `url(/…)` 也会一起改）。
 5. **新增文章后必须重启 `pnpm dev`**，否则新文章 404。
-6. **别用后台标签页验滚动加载**：`IntersectionObserver` 在后台标签页不派发回调。用 `node D:\agent\browser-check.mjs <地址>`（自带无头浏览器）或让站主自己看。
+6. **别用后台标签页验滚动加载**：`IntersectionObserver` 在后台标签页不派发回调。在前台或无头浏览器滚到底，确认卡片数量增长且没有重复。
 7. 文本文件 UTF-8 无 BOM；`.bat` / `.cmd` 纯 ASCII。
 
-## 七、常用命令
+## 七、清理与回归
 
-```powershell
-pnpm dev                                     # 本地预览
-pnpm build                                   # 构建
-pnpm preview                                 # 预览构建产物
-pnpm cms                                     # 可视化后台
-.\publish.ps1 "说明"                          # 提交并推送（两平台自动上线）
-node D:\agent\audit-links.mjs                # 坏链自查
-node D:\agent\browser-check.mjs http://localhost:4322   # 真浏览器验首页自动翻页 + 页脚访客数
-```
-
-更细的配置字段见 `自定义指南.md`。
+- 删除前查文件名、路径、哈希、配置开关、动态导入、CMS 读写、文章的 frontmatter 和正文、三个数据清单、构建产物和部署规则。列出原路径、证据与可恢复的基线。只凭“重复”或搜索不到文件名不能删。
+- 摄影页的公开原图、文章配图和封面可能内容相同，分别承担固定 URL、正文和分享图职责。作品与展板属于不同清单，缩略图也不能混删。
+- 前端脚本先确认是否随 `main#swup-container` 被替换。页面专用脚本放进该容器，按 `src/utils/pageInit.ts` 注册幂等初始化。既要测直接打开，也要从首页点击进入。
+- 新增页面时同时检查语言包、导航、`src/pages/sitemap.xml.ts` 和两种语言的 canonical、hreflang。首页和归档列表不计入 Pagefind 的正文索引。
+- 执行 README 的构建、检查及回归步骤。交付时说明基线、删除清单、测试结果和未验证项。部署后给出真实提交与三域验证结果。

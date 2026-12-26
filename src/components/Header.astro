@@ -108,21 +108,17 @@ if (profileConfig.indexPage) {
     </div>
     
     <!-- tools -->
-    <div class="ml-auto flex gap-2 pl-4 py-2 justify-end z-30">
+    <div class="header-tools ml-auto flex gap-2 pl-4 py-2 justify-end z-30">
         <!-- Search -->
-        <button id="search-button" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Search">
+        <button id="search-button" aria-haspopup="dialog" aria-controls="search-modal" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Search">
             <Icon name="fa6-solid:magnifying-glass" class="w-4 h-4" />
         </button>
         <!-- Dark Mode -->
         <ThemeIcon class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] rounded-lg hover:text-current active:scale-90 border border-[var(--button-border-color)] transition duration-300"/>
-        <!-- RSS -->
-        <!-- <a href="/rss.xml" target="_blank" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300">
-            <Icon name="simple-icons:rss" class="w-4 h-4" />
-        </a> -->
         <MusicPlayer />
         <!-- Language Switcher -->
         {showLanguageSwitcher && <div class="relative">
-            <button id="language-button" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Language Switcher">
+            <button id="language-button" aria-controls="language-menu" aria-expanded="false" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Language Switcher">
                 <Icon name="fa6-solid:globe" class="w-4 h-4" />
             </button>
             
@@ -141,9 +137,9 @@ if (profileConfig.indexPage) {
               </div>
           </div>
         </div>}
-        <div class="relative md:hidden">
+        <div class="relative lg:hidden">
           <!-- Mobile Menu -->
-          <button id="mobile-menu-button" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Mobile Menu">
+          <button id="mobile-menu-button" aria-controls="mobile-menu-drawer" aria-expanded="false" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Mobile Menu">
               <Icon name="fa6-solid:align-justify" class="w-5 h-5" />
           </button>
               
@@ -153,7 +149,7 @@ if (profileConfig.indexPage) {
 </div>
 
     <!-- nav_bar -->
-    <div id="nav-bar" class="hidden md:flex absolute left-1/2 top-0 transform -translate-x-1/2  justify-center items-center text-lg font-bold my-5 z-100">
+    <nav id="nav-bar" class="hidden lg:flex absolute left-1/2 top-0 transform -translate-x-1/2  justify-center items-center text-base font-bold my-5 z-100">
         <!-- 顶部没有描边、没有底色，只有文字与当前页色块；吸顶后才长出描边 + 毛玻璃底
              （见文件末尾 #nav-bar-list 的规则）。border 宽度一直保留 1px，只把颜色设透明 -->
         <div id="nav-bar-list" class="transition relative z-10 flex max-w-max flex-1 items-center justify-center rounded-xl p-2 border">
@@ -171,15 +167,15 @@ if (profileConfig.indexPage) {
           <a href={ worksPage } data-i18n-path="/works/" data-i18n-labels={JSON.stringify(i18nLabels("header.works"))} aria-current={isCurrentPage(worksPage) ? 'page' : undefined} class={navLinkClass}>
               <span data-i18n-text>{t("header.works")}</span>
           </a>
-<a href={ photosPage } data-i18n-path="/photos/" data-i18n-labels={JSON.stringify([currentLang === "en" ? "Photos" : "摄影"])} aria-current={isCurrentPage(photosPage) ? 'page' : undefined} class={navLinkClass}>
-              <span data-i18n-text>{currentLang === "en" ? "Photos" : "摄影"}</span>
+          <a href={ photosPage } data-i18n-path="/photos/" data-i18n-labels={JSON.stringify(i18nLabels("header.photos"))} aria-current={isCurrentPage(photosPage) ? 'page' : undefined} class={navLinkClass}>
+              <span data-i18n-text>{t("header.photos")}</span>
           </a>
           <!-- 关于链接 -->
           <a href={ aboutPage } data-i18n-path="/about/" data-i18n-labels={JSON.stringify(i18nLabels("header.about"))} aria-current={isCurrentPage(aboutPage) ? 'page' : undefined} class={navLinkClass}>
               <span data-i18n-text>{t("header.about")}</span>
           </a>
         </div>
-    </div>
+    </nav>
 <!-- Mobile Menu -->
 <!-- 层级：与搜索弹层同层（z-[1100]），必须高于右下角 FabMenu（z-[1000]），
      否则抽屉的遮罩盖不住浮动按钮，FAB 会浮在遮罩之上 -->
@@ -194,7 +190,7 @@ if (profileConfig.indexPage) {
                      class="w-9 h-9 rounded-full object-cover border border-[var(--button-border-color)]" />
                 <span class="text-xl font-bold">程</span>
             </span>
-            <button id="mobile-menu-close" class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--button-hover-color)] transition-colors">
+            <button id="mobile-menu-close" aria-label={currentLang === "en" ? "Close menu" : "关闭菜单"} class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--button-hover-color)] transition-colors">
                 <Icon name="fa6-solid:xmark" class="w-5 h-5" />
             </button>
         </div>
@@ -212,9 +208,9 @@ if (profileConfig.indexPage) {
                 <Icon name="fa6-solid:images" class="w-4 h-4 opacity-70" />
                 <span data-i18n-text>{t("header.works")}</span>
             </a>
-<a href={ photosPage } data-i18n-path="/photos/" data-i18n-labels={JSON.stringify([currentLang === "en" ? "Photos" : "摄影"])} class={mobileNavLinkClass(photosPage)}>
+          <a href={ photosPage } data-i18n-path="/photos/" data-i18n-labels={JSON.stringify(i18nLabels("header.photos"))} class={mobileNavLinkClass(photosPage)}>
                 <Icon name="fa6-solid:images" class="w-4 h-4 opacity-70" />
-                <span data-i18n-text>{currentLang === "en" ? "Photos" : "摄影"}</span>
+                <span data-i18n-text>{t("header.photos")}</span>
             </a>
             <a href={ aboutPage } data-i18n-path="/about/" data-i18n-labels={JSON.stringify(i18nLabels("header.about"))} class={mobileNavLinkClass(aboutPage)}>
                 <Icon name="fa6-solid:user" class="w-4 h-4 opacity-70" />
@@ -273,8 +269,19 @@ if (profileConfig.indexPage) {
   font-family: "EB Garamond", cursive;
   letter-spacing: 1px;
 }
-  /* 移动端 (小于 776px) 的毛玻璃和阴影 */
-  @media (max-width: 775px) {
+  @media (max-width: 380px) {
+    #header-bar { max-width: 96vw; }
+    #header-bar .header-logo { padding-right: 0; }
+    #header-bar .header-logo a { gap: 5px; }
+    #header-bar .header-logo img { width: 34px; height: 34px; }
+    #header-bar .header-logo span { font-size: 24px; }
+    .header-tools { gap: 4px; padding-left: 4px; }
+    .header-tools button { width: 38px; }
+  }
+  #nav-bar-list a[aria-current="page"] { color: var(--link-color); }
+  #main-header:focus-within { transform: none; }
+  /* 移动端 (小于 768px) 的毛玻璃和阴影 */
+  @media (max-width: 767px) {
     #main-header {
       /* 半透明主题背景 + blur 实现毛玻璃。*/
       background-color: color-mix(in srgb, var(--bg-color) 40%, transparent);
@@ -384,7 +391,7 @@ if (profileConfig.indexPage) {
      hover / active 的悬停样式——普通样式优先于 utilities 层。 */
   #mobile-category-list a[aria-current="true"] {
     background-color: var(--link-color);
-    color: #fff;
+    color: var(--bg-color);
     border-color: var(--link-color);
   }
 
@@ -425,6 +432,8 @@ function initMobileNav() {
   function openMenu() {
     clearTimeout(closeTimer);
     container.classList.remove('hidden');
+    menuButton.setAttribute('aria-expanded', 'true');
+    closeButton?.focus({ preventScroll: true });
     // 强制重绘以触发动画
     requestAnimationFrame(() => {
       overlay?.classList.add('opacity-100');
@@ -437,9 +446,13 @@ function initMobileNav() {
   }
 
   function closeMenu() {
+    if (!menuScrollLocked) return;
+    menuButton.setAttribute('aria-expanded', 'false');
+    if (drawer?.contains(document.activeElement)) menuButton.focus({ preventScroll: true });
     overlay?.classList.remove('opacity-100');
     drawer?.classList.add('-translate-x-full');
     
+    clearTimeout(closeTimer);
     // 等待动画结束后隐藏容器
     closeTimer = setTimeout(() => {
       container.classList.add('hidden');
@@ -452,6 +465,16 @@ function initMobileNav() {
 
   // 注意：菜单按钮在 swup 容器外的顶栏里、不会被重建，用 onclick 赋值避免重复绑定
   menuButton.onclick = openMenu;
+  container.onkeydown = (e) => {
+    if (e.key === 'Escape') closeMenu();
+    if (e.key !== 'Tab') return;
+    const controls = [...container.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (e.shiftKey && e.target === first || !e.shiftKey && e.target === last) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    }
+  };
   if (closeButton) closeButton.onclick = closeMenu;
   if (overlay) overlay.onclick = closeMenu;
 
@@ -503,6 +526,13 @@ function initMobileNav() {
   window.__momoMobileNav = {
     cleanup() {
       clearTimeout(closeTimer);
+      if (menuScrollLocked) {
+        unlockPageScroll();
+        container.classList.add('hidden');
+        drawer?.classList.add('-translate-x-full');
+        overlay?.classList.remove('opacity-100');
+        menuButton.setAttribute('aria-expanded', 'false');
+      }
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('swup:visit:start', onVisitStart);
     },
@@ -626,7 +656,7 @@ function moveNavIndicator(link) {
   const list = document.getElementById('nav-bar-list');
   if (!indicator || !list) return;
 
-  // 移动端整条导航是 hidden（#nav-bar 是 hidden md:flex），量不到就藏起来。
+  // 移动端整条导航是 hidden（#nav-bar 是 hidden lg:flex），量不到就藏起来。
   // 没有当前页（文章详情等）同理。
   if (!link || !list.offsetWidth) {
     indicator.style.opacity = '0';
@@ -715,7 +745,7 @@ function syncPersistedHeader() {
   // 1. 语言菜单：每个选项指向当前页面对应的语言版本，并高亮当前语言
   const menu = document.getElementById('language-menu');
   if (menu) {
-    const basePath = withoutLocalePrefix(pathname);
+    const basePath = document.querySelector('meta[name=robots]')?.content.startsWith('noindex') ? '/' : withoutLocalePrefix(pathname);
     menu.querySelectorAll('.lang-option').forEach((link) => {
       const lang = link.dataset.lang;
       link.setAttribute('href', getRelativeLocaleUrl(lang, basePath));
@@ -767,6 +797,8 @@ function syncPersistedHeader() {
   // 移动端抽屉：选中项是「底色 + 主题色文字」（与 mobileNavLinkClass 保持一致）
   document.querySelectorAll('#mobile-menu-drawer [data-i18n-path]').forEach((link) => {
     const active = isActiveLink(link);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
     link.classList.toggle('bg-[var(--button-hover-color)]', active);
     link.classList.toggle('text-[var(--link-color)]', active);
     link.classList.toggle('hover:bg-[var(--button-hover-color)]', !active);
@@ -794,24 +826,37 @@ function initLanguageMenu() {
   // 顶栏在容器外不会重建，同一元素会被多次初始化，必须用 onclick 赋值
   languageButton.onclick = (e) => {
     e.stopPropagation();
-    languageMenu.classList.toggle('hidden');
+    const hidden = languageMenu.classList.toggle('hidden');
+    languageButton.setAttribute('aria-expanded', String(!hidden));
   };
 
+  function closeLanguageMenu() {
+    languageMenu.classList.add('hidden');
+    languageButton.setAttribute('aria-expanded', 'false');
+  }
+  const onEscape = (event) => {
+    if (event.key === 'Escape' && !languageMenu.classList.contains('hidden')) {
+      closeLanguageMenu();
+      languageButton.focus();
+    }
+  };
+  document.addEventListener('keydown', onEscape);
   const onDocumentClick = (event) => {
     const target = event.target;
     if (target instanceof Node && !languageButton.contains(target) && !languageMenu.contains(target)) {
-      languageMenu.classList.add('hidden');
+      closeLanguageMenu();
     }
   };
   document.addEventListener('click', onDocumentClick);
 
   // 换页开始时收掉语言菜单（顶栏不重建，以前靠整页替换复位）
-  const onVisitStart = () => languageMenu.classList.add('hidden');
+  const onVisitStart = closeLanguageMenu;
   document.addEventListener('swup:visit:start', onVisitStart);
 
   window.__momoLanguageMenu = {
     cleanup() {
       document.removeEventListener('click', onDocumentClick);
+      document.removeEventListener('keydown', onEscape);
       document.removeEventListener('swup:visit:start', onVisitStart);
     },
   };
@@ -833,7 +878,7 @@ function initHeaderScroll() {
     const currentScrollY = window.scrollY;
     const scrollDelta = currentScrollY - lastScrollY;
 
-    if (window.innerWidth < 776) {
+    if (window.innerWidth < 768) {
       if (currentScrollY <= 50) {
         header?.classList.remove('header-hidden');
       } 
@@ -913,7 +958,7 @@ function attachSearchListener() {
   const btn = document.getElementById('search-button');
   if (btn && btn.dataset.searchBound !== 'true') {
     btn.dataset.searchBound = 'true';
-    btn.addEventListener('click', () => loadAndSearch({ quiet: false }), { once: true });
+    btn.addEventListener('click', () => loadAndSearch({ quiet: false }));
   }
 }
 

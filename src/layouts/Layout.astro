@@ -63,7 +63,7 @@ const pageLang = bcp47(lang || i18n?.defaultLocale || 'zh-cn');
 
 // ---- SEO 元信息 ----
 const canonical = absoluteUrl(normalizePath(Astro.url.pathname));
-const alternates = localeAlternates(Astro.url.pathname);
+const alternates = noindex ? [] : localeAlternates(Astro.url.pathname);
 const descriptionText = pageDescription(description);
 const shareImage = image ? absoluteUrl(image) : '';
 const ogLocale = pageLang.replace('-', '_');
@@ -168,9 +168,9 @@ const photoCoverOn = photoCoverEnabled();
     <meta name="robots" content={noindex
         ? "noindex, follow"
         : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"}>
-    <link rel="canonical" href={canonical}>
+    {!noindex && <link rel="canonical" href={canonical}>}
     {alternates.map((a) => <link rel="alternate" hreflang={bcp47(a.lang)} href={a.url}>)}
-    <link rel="alternate" hreflang="x-default" href={defaultLocaleUrl(Astro.url.pathname)}>
+    {!noindex && <link rel="alternate" hreflang="x-default" href={defaultLocaleUrl(Astro.url.pathname)}>}
 
     <!-- Open Graph -->
     <meta property="og:type" content={type}>

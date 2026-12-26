@@ -3,6 +3,7 @@ import { i18nConfig } from "../../config"
 
 const translation: Translation = {
     header: {
+        photos: "摄影",
         home: "首页",
         archive: "归档",
         about: "关于",

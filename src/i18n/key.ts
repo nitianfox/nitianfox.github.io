@@ -1,5 +1,6 @@
 export interface Translation {
     header: {
+        photos: string;
         home: string;
         archive: string;
         about: string;

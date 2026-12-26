@@ -4,7 +4,7 @@ import type { Code, Root, RootContent } from 'mdast';
 import type { Parent } from 'unist';
 
 // 编译器初始化成本高，构建期复用同一个实例
-const compiler = NodeCompiler.create();
+let compiler: ReturnType<typeof NodeCompiler.create> | undefined;
 
 /** 把 ```typst 代码块编译成 SVG，标题取 info string（支持 *斜体*） */
 export function remarkTypst() {
@@ -21,6 +21,7 @@ export function remarkTypst() {
       try {
         const title = node.meta ? node.meta.trim() : '';
         const formattedTitle = title.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        compiler ??= NodeCompiler.create();
         const svg = await compiler.svg({ mainFileContent: node.value });
 
         const rendered: RootContent = {

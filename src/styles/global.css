@@ -32,3 +32,42 @@
   }
 
 }
+:root {
+  --ui-font: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --surface: color-mix(in srgb, var(--bg-color) 95%, white);
+}
+:root[data-theme="dark"] {
+  --surface: #131416;
+}
+
+.page-heading {
+  text-align: center;
+  margin: 0 auto;
+  padding: 1.75rem 0 2.25rem;
+  max-width: var(--page-width);
+}
+.page-heading h1 {
+  font-size: clamp(1.8rem, 3.3vw, 2.4rem);
+  line-height: 1.35;
+  letter-spacing: .015em;
+  padding: 0;
+  text-wrap: balance;
+}
+.page-heading p {
+  margin-top: .8rem;
+  font: 400 .95rem/1.7 var(--ui-font);
+  letter-spacing: .04em;
+  text-wrap: balance;
+}
+@media (width < 48rem) {
+  .page-heading { padding: 6.5rem 0 1.75rem; }
+}
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  [data-aos] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
+  html { scroll-behavior: auto !important; }
+  .image-wrapper, .image-wrapper img, [data-aos], #bgm-bg { transition-duration: .01ms !important; }
+}

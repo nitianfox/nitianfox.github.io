@@ -159,7 +159,7 @@ const labels = currentLang === 'en'
         if (!feed || !sentinel) return;
         if (sentinel.classList.contains('is-done')) return; // 已经翻到底
 
-        sentinel.addEventListener('click', () => loadMore(feed, sentinel));
+        sentinel.onclick = () => loadMore(feed, sentinel);
 
         if (!sentinel.dataset.next) {
             // 第一页就是最后一页：没有下一页，直接收起来

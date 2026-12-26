@@ -1,11 +1,6 @@
 ---
-import type { SearchResult } from "@/global"
-import { baseUrl } from "@utils/urlUtils";
-import { getEntry, render } from 'astro:content'
 import { i18n } from "astro:config/client";
 import i18nit from "@i18n/translation";
-
-
 
 const currentLang = Astro.currentLocale || i18n!.defaultLocale;
 const t = i18nit(currentLang);
@@ -29,30 +24,13 @@ const translationsByLocale = Object.fromEntries(
   }),
 );
 
-const fakeResult: SearchResult[] = [
-	{
-		url: baseUrl("/"),
-		meta: {
-			title: "This Is a Fake Search Result",
-		},
-		excerpt:
-			"Because the search cannot work in the <mark>dev</mark> environment.",
-	},
-	{
-		url: baseUrl("/"),
-		meta: {
-			title: "If You Want to Test the Search",
-		},
-		excerpt: "Try running <mark>pnpm build && pnpm preview</mark> instead.",
-  }
-]
 ---
 <!--
   层级：z-[1100] 必须高于右下角 FabMenu（#fabMenu 为 z-[1000]，其目录面板 z-[1001]
   是在 FAB 自己的层叠上下文里，所以盖过 1000 即可），否则遮罩与弹窗会压在 FAB 下面，
   浮动按钮会浮在遮罩之上；同时保持在图片灯箱（z-2000）之下。
 -->
-<div id="search-modal" data-i18n-search={JSON.stringify(translationsByLocale)} data-fake-results={JSON.stringify(fakeResult)} class="fixed inset-0 z-[1100] opacity-0 pointer-events-none">
+<div id="search-modal" data-i18n-search={JSON.stringify(translationsByLocale)} role="dialog" aria-modal="true" aria-label={t("search.placeholder")} inert class="fixed inset-0 z-[1100] opacity-0 pointer-events-none">
   <div class="absolute inset-0 modal-backdrop opacity-0" aria-hidden="true"></div>
 
   <div class="fixed inset-0 flex items-start justify-center p-4 pt-[25vh]">
@@ -63,7 +41,7 @@ const fakeResult: SearchResult[] = [
         </svg>
         <input 
           type="text" 
-          id="search-input"
+          id="search-input" aria-label={t("search.placeholder")}
           placeholder={t("search.placeholder")+"..."}
           class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none  text-[var(--text-color)]"
         />
@@ -74,16 +52,14 @@ const fakeResult: SearchResult[] = [
         </button>
       </div>
       <!-- #search-results 是滚动容器（由 OverlayScrollbars 接管），
-           #search-results-list 才是真正被 innerHTML 重写的目标。
+           #search-results-list 才是真正被 replaceChildren 重写的目标。
            ⚠️ 两者必须分开：OS 会在容器里插入自己的包装层
-           （data-overlayscrollbars-padding / -content），而 innerHTML 赋值会把
+           （data-overlayscrollbars-padding / -content），直接替换宿主内容会把
            这些包装层一起冲掉，实例当场失效。写到 list 上就只换它的子节点，
            OS 的结构完好，内容变化由它自己的 MutationObserver 接手。 -->
       <div id="search-results" class="overflow-y-auto flex-grow">
-        <div id="search-results-list">
-          <!-- data-search-hint：还停留在「默认提示」状态时，换页/换语言后要按当前语言改文案；
-               已经是搜索结果时不动（见 syncSearchLocale） -->
-          <div class="p-8 text-center text-[var(--text-color-70)]" data-search-hint>
+        <div id="search-results-list" aria-live="polite">
+          <div class="p-8 text-center text-[var(--text-color-70)]">
             <p>{t("search.placeholder")}</p>
           </div>
         </div>
@@ -100,7 +76,7 @@ import { currentLangFromUrl } from '@utils/locale';
  * 搜索弹窗在 swup 容器之外、不会随换页重建，所以：
  * 1. 文案（placeholder / 空结果 / 出错）按**当前地址推导出的语言**重新挑一份
  *    （构建时每种语言的文案都渲染进了 #search-modal 的 data-i18n-search）；
- * 2. 挑出来的那份挂到 window 上，给下面那个 is:inline 的脚本用（它不能 import）。
+ * 2. 挑出来的那份挂到 window 上，供搜索模块使用。
  */
 function syncSearchLocale() {
   const modal = document.getElementById('search-modal');
@@ -118,11 +94,18 @@ function syncSearchLocale() {
   window.__momoSearchTranslations = tr;
 
   const input = document.getElementById('search-input');
-  if (input) input.placeholder = `${tr.placeholder}...`;
+  modal.setAttribute('aria-label', tr.placeholder);
+  const lang = currentLangFromUrl();
+  if (input) {
+    input.placeholder = `${tr.placeholder}...`;
+    input.setAttribute('aria-label', tr.placeholder);
+    if (modal.dataset.lang && modal.dataset.lang !== lang) {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    }
+  }
+  modal.dataset.lang = lang;
 
-  // 只改「默认提示」那一份；已经显示搜索结果 / 无结果时不要覆盖用户看到的内容
-  const hint = document.getElementById('search-results')?.querySelector('[data-search-hint] p');
-  if (hint) hint.textContent = tr.placeholder;
 }
 
 function initSearchModal() {
@@ -139,6 +122,7 @@ function initSearchModal() {
   window.__momoSearchModal?.cleanup?.();
 
   const openModal = () => {
+    searchModal.inert = false;
     searchModal.classList.remove('opacity-0', 'pointer-events-none');
     searchModal.offsetHeight;
     requestAnimationFrame(() => {
@@ -147,10 +131,13 @@ function initSearchModal() {
       modalContent?.classList.remove('scale-80', 'opacity-0');
       modalContent?.classList.add('scale-100');
     });
-    setTimeout(() => searchInput?.focus(), 300);
+    searchInput?.focus({ preventScroll: true });
   };
 
   const closeModal = () => {
+    if (searchModal.inert) return;
+    searchModal.inert = true;
+    searchButton.focus({ preventScroll: true });
     requestAnimationFrame(() => {
       modalBackdrop?.classList.add('opacity-0');
       modalBackdrop?.classList.remove('show');
@@ -158,7 +145,7 @@ function initSearchModal() {
       modalContent?.classList.remove('scale-100');
     });
     setTimeout(() => {
-      searchModal.classList.add('opacity-0', 'pointer-events-none');
+      if (searchModal.inert) searchModal.classList.add('opacity-0', 'pointer-events-none');
     }, 300);
   };
 
@@ -170,7 +157,15 @@ function initSearchModal() {
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape' && !searchModal.classList.contains('opacity-0')) {
+    if (searchModal.inert) return;
+    if (e.key === 'Tab') {
+      const last = [...searchModal.querySelectorAll('button, a')].at(-1);
+      if (e.shiftKey && e.target === searchInput || !e.shiftKey && e.target === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : searchInput)?.focus();
+      }
+    }
+    if (e.key === 'Escape') {
       closeModal();
     }
   };
@@ -239,14 +234,8 @@ registerPageInit(initSearchModal);
   }
 </style>
 
-<script is:inline data-swup-ignore-script>
-// data-swup-ignore-script：swup 换页时会重放文档里的内联脚本，而这个脚本
-// 只该执行一次（搜索弹窗在容器外，重复执行只会让 astro:page-load 监听器成倍累积）。
-//
-// ⚠️ 这里不能用 define:vars 注入 fakeResult / translations：Astro 会丢掉 define:vars
-// 内联脚本上的其它属性（包括 data-swup-ignore-script），脚本就会被反复重放。
-// 构建期的值统一放在 #search-modal 的 data-* 上（data-i18n-search / data-fake-results）。
-//
+<script>
+// 模块脚本只执行一次，搜索弹窗位于持久布局内。
 // 文案在运行时按当前语言取：syncSearchLocale()（上面那个模块脚本）会把当前语言那份
 // 挂到 window.__momoSearchTranslations；它还没跑时退回 data-i18n-search 里查一份。
 function tr() {
@@ -265,20 +254,15 @@ function tr() {
   return { placeholder: 'Search', error: 'Search failed', noresult: 'No results' };
 }
 
-/** 开发环境（或索引未加载成功）时用的假数据 */
-function fakeResults() {
-  try {
-    return JSON.parse(document.getElementById('search-modal')?.getAttribute('data-fake-results') || '[]');
-  } catch {
-    return [];
-  }
-}
+// Pagefind 按初始化时的 html.lang 选择索引，切语言后按需重建。
+let indexLanguage = '';
+let searchVersion = 0;
 
 function initPagefindSearch() {
   const searchInput = document.getElementById('search-input');
   const searchResults = document.getElementById('search-results');
-  // innerHTML 只写到 list 上：#search-results 是 OverlayScrollbars 的宿主，
-  // 直接重写它的 innerHTML 会把 OS 的包装层一起冲掉（见上面标记处的说明）
+  // replaceChildren 只写到 list 上：#search-results 是 OverlayScrollbars 的宿主，
+  // 直接改写宿主会把 OS 的包装层一起冲掉（见上面标记处的说明）
   const searchList = document.getElementById('search-results-list');
   
   if (!searchInput || !searchResults || !searchList) return;
@@ -291,18 +275,15 @@ function initPagefindSearch() {
 
   searchInput.addEventListener('input', (e) => {
     const query = e.target.value.trim();
+    const version = ++searchVersion;
     clearTimeout(searchTimeout);
     
     searchTimeout = setTimeout(() => {
       if (query.length > 0) {
-        performSearch(query);
+        performSearch(query, version);
       } else {
-        // 清空或显示默认状态（data-search-hint 让换页时的语言同步认得这块提示）
-        searchList.innerHTML = `
-          <div class="p-8 text-center text-[var(--text-color-70)]" data-search-hint>
-            <p>${tr().placeholder}</p>
-          </div>
-        `;
+        // 清空输入时恢复当前语言的提示
+        showMessage(tr().placeholder);
       }
     }, 300);
   });
@@ -322,76 +303,54 @@ function waitForPagefind(timeout = 4000) {
   });
 }
 
-async function performSearch(query) {
-  const searchList = document.getElementById('search-results-list');
-  const pagefind = window.pagefind ?? (await waitForPagefind());
-
-  // 开发环境（或索引未加载成功）时退回假数据
-  const isDev = !pagefind;
-
-  if (isDev) {
-    displayResults(fakeResults());
-  } else {
-    // 只需要初始化一次：重复调用 search() 即可，不必每次 destroy + init
-    try {
-      const searchResultsData = await pagefind.search(query);
-
-      // 并发取回每条结果的数据（原来是逐条 await，串行等待）
-      const results = (await Promise.all(
-        searchResultsData.results.map(async (result) => {
-          const data = await result.data();
-          return {
-            url: data.url,
-            meta: { title: data.meta.title },
-            excerpt: data.excerpt
-          };
-        })
-      ));
-
-      displayResults(results);
-    } catch (error) {
-      console.error('Search failed:', error);
-      searchList.innerHTML = `
-        <div class="p-8 text-center text-red-500">
-          <p>${tr().error}</p>
-        </div>
-      `;
+async function performSearch(query, version) {
+  const list = document.getElementById('search-results-list');
+  try {
+    const pagefind = window.pagefind ?? (await waitForPagefind());
+    if (version !== searchVersion) return;
+    if (!pagefind) throw new Error('Pagefind unavailable');
+    const lang = document.documentElement.lang.toLowerCase();
+    if (indexLanguage && indexLanguage !== lang) {
+      await pagefind.destroy();
+      await pagefind.options({ excerptLength: 20 });
     }
+    indexLanguage = lang;
+    const { results } = await pagefind.search(query);
+    const entries = await Promise.all(results.map(result => result.data()));
+    if (version !== searchVersion) return;
+    list.replaceChildren();
+    for (const entry of entries) {
+      const url = new URL(entry.url, location.origin);
+      if (url.origin !== location.origin) continue;
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.className = 'block p-4 border-b border-[var(--button-border-color)] hover:bg-[var(--button-hover-color)]';
+      const title = document.createElement('h3');
+      title.className = 'text-lg font-semibold text-[var(--text-color)] mb-2';
+      title.textContent = entry.meta.title;
+      const summary = document.createElement('p');
+      summary.className = 'text-[var(--text-color-70)] text-sm';
+      // 索引摘要只允许高亮 mark，标题和其它内容按纯文字插入。
+      entry.excerpt.split(/<\/?mark>/i).forEach((part, i) => {
+        const node = i % 2 ? document.createElement('mark') : document.createTextNode('');
+        node.textContent = part;
+        summary.append(node);
+      });
+      link.append(title, summary);
+      list.append(link);
+    }
+    if (!list.childElementCount) showMessage(tr().noresult);
+  } catch (error) {
+    if (version === searchVersion) showMessage(tr().error);
   }
 }
 
-function displayResults(results) {
-  // 只重写 #search-results-list：#search-results 是 OverlayScrollbars 的宿主，
-  // 直接写它的 innerHTML 会把 OS 的包装层冲掉（见 initPagefindSearch 的说明）
-  const searchList = document.getElementById('search-results-list');
-  if (!searchList) return;
-
-  if (results.length === 0) {
-    searchList.innerHTML = `
-      <div class="p-8 text-center text-[var(--text-color-70)]">
-        <p>${tr().noresult}</p>
-      </div>
-    `;
-    return;
-  }
-
-  searchList.innerHTML = results.map(result => `
-    <div class="p-4 border-b border-[var(--button-border-color)] hover:bg-[var(--button-hover-color)]">
-      <a href="${result.url}" class="block no-underline">
-        <h3 class="text-lg font-semibold text-[var(--text-color)] mb-2">${result.meta.title}</h3>
-        <p class="text-[var(--text-color-70)] text-sm">${result.excerpt}</p>
-      </a>
-    </div>
-  `).join('');
+function showMessage(text) {
+  const message = document.createElement('p');
+  message.className = 'p-8 text-center text-[var(--text-color-70)]';
+  message.textContent = text;
+  document.getElementById('search-results-list').replaceChildren(message);
 }
-
-// ========== 初始化逻辑 ==========
-document.addEventListener('pagefind-ready', () => {
-  // console.log('Pagefind is ready');
-});
-document.addEventListener('pagefindloaderror', () => {
-  console.log('Pagefind failed to load, search functionality will not work');
-});
 
 // swup 下首屏不会派发 astro:page-load，所以这里先跑一次；
 // 监听 astro:page-load 只是兜底（dataset.bound 保证不会重复绑定）

@@ -35,9 +35,9 @@ if (profileConfig.indexPage) {
         <span class="tooltip-wrapper" title={`微信：${contactConfig.wechat}`}><Icon name="simple-icons:wechat" class="inline-block" /></span>
         |
         Powered by 
-        <a target="_blank" href="https://astro.build" title="Astro" class="tooltip-wrapper"><Icon name="simple-icons:astro" class="inline-block" /></a> 
-        <a target="_blank" href="https://svelte.dev/" title="Svelte" class="tooltip-wrapper"><Icon name="simple-icons:svelte" class="inline-block"/></a> 
-        <a target="_blank" href="https://tailwindcss.com/" title="tailwindcss" class="tooltip-wrapper"><Icon name="simple-icons:tailwindcss" class="inline-block"/></a> 
+        <a target="_blank" rel="noopener noreferrer" href="https://astro.build" title="Astro" class="tooltip-wrapper"><Icon name="simple-icons:astro" class="inline-block" /></a>
+        <a target="_blank" rel="noopener noreferrer" href="https://svelte.dev/" title="Svelte" class="tooltip-wrapper"><Icon name="simple-icons:svelte" class="inline-block"/></a>
+        <a target="_blank" rel="noopener noreferrer" href="https://tailwindcss.com/" title="tailwindcss" class="tooltip-wrapper"><Icon name="simple-icons:tailwindcss" class="inline-block"/></a>
         <!-- 想挂自己的 GitHub 就在这一行加一个 <a>，图标名见 astro-icon 的 simple-icons 集合 -->
         | 
         <a href="/rss.xml" target="_self" title="RSS" class="tooltip-wrapper"><Icon name="simple-icons:rss" class="inline-block" /></a>
@@ -58,6 +58,8 @@ if (profileConfig.indexPage) {
         const valueEl = document.getElementById('visit-counter-value');
         const api = box.dataset.api;
         if (!api || !valueEl) return;
+        // 本地构建、预览不向第三方发送访问记录。
+        if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
 
         // 只在白名单域名显示（不在名单里的镜像既不显示也不上报，避免污染统计）
         const domains = (box.dataset.domains || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -68,7 +70,7 @@ if (profileConfig.indexPage) {
         // 三个地址共用一份计数：不管从哪个域名进来，都按正式域名（data-site）上报。
         // 服务端按上报网址的 host 记账，所以镜像站与正式域名看到的是同一个数字。
         const site = (box.dataset.site || '').replace(/\/+$/, '');
-        const target = () => (site ? site + location.pathname + location.search : location.href);
+        const target = () => (site ? site + location.pathname : location.origin + location.pathname);
 
         // UV 去重用的 cookie 名按**正式域名的 host** 命名（与服务商同名同规则）。
         // ⚠️ cookie 跨不了域名：同一个人分别从 204041.xyz 和 pages.dev 进来会被算两次 UV，

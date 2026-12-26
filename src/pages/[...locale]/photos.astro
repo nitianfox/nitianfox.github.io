@@ -1,41 +1,58 @@
 ---
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { getImage } from 'astro:assets'
+import { contentImages } from '@utils/contentImages'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
+import Cover from '@components/Cover.astro'
 import FabMenu from '@components/control/FabMenu.astro'
 import { siteConfig } from '@/config'
 import i18nit from '@i18n/translation'
-import { i18n } from "astro:config/client";
+import { i18n } from 'astro:config/client'
+import { baseUrl, getRelativeLocaleUrl } from '@utils/urlUtils'
 import photos from '@/data/photos.json'
 
-const currentLang = Astro.currentLocale || i18n!.defaultLocale;
-const t = i18nit(currentLang);
-
 export async function getStaticPaths() {
-	return i18n?.locales.map(locale => ({ params: { locale: locale == i18n?.defaultLocale ? undefined : (locale as string) } }));
+    return i18n!.locales.map(locale => ({ params: { locale: locale === i18n!.defaultLocale ? undefined : locale as string } }))
 }
 
-const label = currentLang === "en" ? "Photos" : "摄影";
-const groups = photos.groups;
-const total = groups.reduce((n, g) => n + g.images.length, 0);
-const pageTitle = label + " - " + siteConfig.title;
-const pageDescription = label + " · " + total + " 张";
+const currentLang = Astro.currentLocale || i18n!.defaultLocale
+const en = currentLang === 'en'
+const label = i18nit(currentLang)('header.photos')
+const groups = photos.groups
+const total = groups.reduce((n, g) => n + g.images.length, 0)
+const summary = en ? `${total} photos · ${groups.length} series` : `${total} 张 · ${groups.length} 组`
+
+// 仅当公开副本与文章配图逐字节相同，才复用文章的 WebP。单独换图仍以清单为准。
+async function preview(src: string) {
+    const key = src.replace(/^\/photos\//, '/src/content/blog/')
+    const image = contentImages[key]
+    const original = baseUrl(src)
+    if (!image) return { src: original }
+    const [published, article] = await Promise.all([readFile(join('public', src)), readFile(image.fsPath)])
+    if (!published.equals(article)) return { src: original }
+    const optimized = await getImage({ src: image, format: 'webp', width: 800 })
+    return { src: optimized.src, width: optimized.attributes.width, height: optimized.attributes.height }
+}
 ---
 
-<MainPageLayout title={pageTitle} lang={currentLang} description={pageDescription}>
-    <div class="mx-auto w-full max-w-[var(--page-width)] px-4 py-8">
-        <h1 class="text-2xl font-bold mb-1">{label}</h1>
-        <p class="text-sm opacity-60 mb-8">{total} 张 · {groups.length} 组</p>
-
-        {groups.map((g) => (
-            <section class="mb-12">
-                <div class="flex items-baseline justify-between mb-3 border-b border-[var(--button-border-color)] pb-2">
-                    <h2 class="text-lg font-semibold">{g.title}</h2>
-                    <span class="text-xs opacity-60">{g.date} · {g.images.length} 张</span>
+<MainPageLayout title={label + ' - ' + siteConfig.title} lang={currentLang} description={label + ' · ' + summary}>
+    <div class="mx-auto w-full max-w-[var(--header-width)]">
+        <Cover title={label} subTitle={summary} />
+        {groups.map((g, groupIndex) => (
+            <section class="mb-14">
+                <div class="flex items-baseline justify-between gap-4 mb-4 border-b border-[var(--button-border-color)] pb-2">
+                    <h2 class="text-xl font-bold">{g.title}</h2>
+                    <time class="text-sm text-[var(--text-color-70)]" datetime={g.date}>{g.date} · {g.images.length} {en ? (g.images.length === 1 ? 'photo' : 'photos') : '张'}</time>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {g.images.map((im) => (
-                        <a href={`/blog/${g.slug}/`} class="group block overflow-hidden rounded-lg border border-[var(--button-border-color)] bg-[var(--button-hover-color)]">
-                            <img src={im.src} alt={im.caption} loading="lazy"
-                                class="w-full h-[46vh] md:h-[54vh] object-cover transition duration-300 group-hover:scale-[1.02]" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {g.images.map(async (im, imageIndex) => (
+                        <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}
+                           class="block overflow-hidden rounded-lg bg-[var(--button-hover-color)]">
+                            <img {...await preview(im.src)} alt={im.caption} decoding="async"
+                                loading={groupIndex === 0 && imageIndex === 0 ? 'eager' : 'lazy'}
+                                fetchpriority={groupIndex === 0 && imageIndex === 0 ? 'high' : 'auto'}
+                                class="w-full h-auto sm:aspect-[4/3] sm:object-cover motion-safe:transition motion-safe:duration-300 motion-safe:hover:scale-[1.02]" />
                         </a>
                     ))}
                 </div>

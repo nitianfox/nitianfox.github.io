@@ -13,11 +13,12 @@ interface Props {
     class?: string;
     width?: number;
     height?: number;
+    sizes?: string;
     /** 首屏关键图片（文章封面 / 首张卡片封面）：eager + 高优先级，避免被 lazy 拖成 LCP */
     priority?: boolean;
 }
 
-const { src, alt, id, width, height, priority = false } = Astro.props;
+const { src, alt, id, width, height, sizes, priority = false } = Astro.props;
 const className = Astro.props.class;
 
 // 非首屏图片保持 lazy（Astro 的 <Image> 默认就是 lazy）
@@ -29,7 +30,6 @@ const isLocal = !(
     src.startsWith("/") ||
     src.startsWith("http")
 );
-const isPublic = src.startsWith("/");
 
 let imageLoad;
 let lqipGradient = "";
@@ -76,6 +76,8 @@ if (isLocal) {
             id={id} 
             width={width} 
             height={height}
+            widths={sizes ? [480, 1600] : undefined}
+            sizes={sizes}
             class=""
             {...loadingAttrs}
             onload="this.parentElement.dataset.loaded = 'true'" 
@@ -129,9 +131,12 @@ if (isLocal) {
     object-fit: cover;
     object-position: center;
     opacity: 0;
-    transition: opacity 0.6s ease-in-out;
+    transition: opacity 0.3s ease-in-out;
 }
 
+@media (scripting: none) {
+    .image-wrapper img { opacity: 1; }
+}
 /* 图片加载完成后 */
 .image-wrapper[data-loaded="true"] img {
     opacity: 1;

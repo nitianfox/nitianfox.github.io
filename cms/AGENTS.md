@@ -6,15 +6,17 @@
 
 ```bash
 # 1. 安装依赖（cms 是 pnpm workspace 成员，根目录安装即可）
-pnpm install
+pnpm install --frozen-lockfile
 
 # 2. 启动 CMS（根目录执行）
 pnpm cms
 ```
 
-启动后访问 **http://localhost:5188**（单端口，前端与 API 由 Hono + Vite 一体提供，支持 HMR）。
+在仓库根目录使用 Node 22.18+、pnpm 11.7.0。启动后访问 **http://localhost:5188**（单端口，前端与 API 由 Hono + Vite 一体提供，支持 HMR）。
 
-> 保存文章即直接写入博客内容目录，博客 dev server（`pnpm dev`）会实时热更新。
+> 保存直接写入内容目录。编辑已有文章一般会热更新，增删文章后重启 `pnpm dev`。CMS 有本地文件写入权限，请保持仅本机可访问，不发布后台。
+>
+> 作品与摄影的清单、公开图片和文章要分别维护，CMS 不自动同步它们。改完按根目录 README 执行构建、离线检查和生产预览。
 
 ## 功能
 
@@ -79,7 +81,7 @@ cms/
 
 ## 站点配置写回（`server/config-file.mjs`）
 
-`src/config.ts` 是用户需要手工维护的文件（`pnpm momo update` 会提示手工合并），因此 CMS **不整文件重写**：
+`src/config.ts` 是用户需要手工维护的文件（本站禁止用模板更新覆盖），因此 CMS **不整文件重写**：
 
 1. 内置一套极小的扫描器，直接解析源码里的对象字面量（零依赖，`cms/server` 由 Node 原生加载）；
 2. 保存时把提交的配置与当前值做 diff，先逐字段、逐数组元素比较，再只替换/插入真正变化的片段——注释、引号风格（单/双引号）、缩进与字段顺序全部保留；
@@ -119,5 +121,7 @@ cms/
 
 ```bash
 pnpm cms        # 终端 1：启动服务
-pnpm smoke      # 终端 2：运行冒烟测试
+pnpm --dir cms smoke  # 终端 2，在仓库根目录执行
 ```
+
+测试会创建并删除 `smoke-test-post` 和日期路径的临时文章。在隔离副本运行，先确认路径没有现有资料。完成后用 `git status --short -- src/content src/config.ts` 与测试前记录对照。另在浏览器打开概览、列表和配置页，确认无意外写回。后端或共享插件有变化时重启 CMS 再测。

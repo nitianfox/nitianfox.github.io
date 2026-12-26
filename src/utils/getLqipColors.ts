@@ -3,7 +3,19 @@ import sharp from 'sharp';
 /**
  * 提取图片颜色并返回 CSS 弥散渐变 (多层径向渐变叠加)
  */
-export async function getLqipGradient(fsPath: string): Promise<string> {
+const gradients = new Map<string, Promise<string>>();
+
+export function getLqipGradient(fsPath: string): Promise<string> {
+  // 同一张封面会出现在列表、详情及多个语言版本。开发时换图必须重新采样。
+  if (import.meta.env.DEV) return sampleGradient(fsPath);
+  const existing = gradients.get(fsPath);
+  if (existing) return existing;
+  const gradient = sampleGradient(fsPath);
+  gradients.set(fsPath, gradient);
+  return gradient;
+}
+
+async function sampleGradient(fsPath: string): Promise<string> {
   try {
     // 采样 3 个像素点
     const { data } = await sharp(fsPath)
