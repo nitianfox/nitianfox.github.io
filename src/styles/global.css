@@ -34,10 +34,11 @@
 }
 :root {
   --ui-font: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --surface: color-mix(in srgb, var(--bg-color) 95%, white);
+  --nt-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", var(--ui-font);
+  --surface: color-mix(in srgb, var(--bg-color) 54%, white);
 }
 :root[data-theme="dark"] {
-  --surface: #131416;
+  --surface: #211f1c;
 }
 
 .page-heading {
@@ -45,6 +46,9 @@
   margin: 0 auto;
   padding: 1.75rem 0 2.25rem;
   max-width: var(--page-width);
+}
+.page-heading h1, .post-card .title, main h1, .work-nav, .work-grid :is(h3,h4) {
+  font-family: var(--nt-mono);
 }
 .page-heading h1 {
   font-size: clamp(1.8rem, 3.3vw, 2.4rem);

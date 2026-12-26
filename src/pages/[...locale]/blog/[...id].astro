@@ -4,6 +4,8 @@ import '@styles/global.css'
 import { siteConfig, licenseConfig, profileConfig } from '@/config'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
 import Markdown from '@components/misc/Markdown.astro'
+import { isViewSet } from '@components/journal/views'
+import Angles from '@components/journal/Angles.astro'
 import ImageModule from '@components/misc/ImageModule.astro'
 import FabMenu from '@components/control/FabMenu.astro'
 import TOC from '@components/TOC.svelte'
@@ -64,6 +66,8 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry); // �
 
 const pageTitle = entry.data.title + ' - ' + siteConfig.title;
 const image = blogCoverUrl(entry.data.image, entry.id);
+const angleId = entry.id.startsWith('works/') ? entry.id.slice(6) : ''
+const multiView = isViewSet(angleId)
 
 
 // ---- SEO：分享图（构建期转成 jpg）与文章结构化数据 ----
@@ -118,7 +122,7 @@ const postJsonLd = articleJsonLd({
                 </div>
             </div>
         </div>
-        {image && (
+        {multiView ? <Angles id={angleId} lang={currentLang} detail priority/> : image && (
             <div class="cover overflow-hidden rounded-lg">
                 {/* 文章封面通常就是本页的 LCP 元素：优先加载 */}
                 <ImageModule src={image} alt={entry.data.title} class="w-full h-full object-cover" priority />

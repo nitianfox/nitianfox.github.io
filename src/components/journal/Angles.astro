@@ -1,0 +1,58 @@
+---
+import { getImage } from 'astro:assets'
+import { contentImages } from '@utils/contentImages'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
+
+import { sets, notes, type ProjectId } from './views'
+
+interface Props {id: ProjectId, lang:string, priority?:boolean, detail?:boolean}
+const {id,lang,priority=false,detail=false} = Astro.props
+const en = lang === 'en'
+const views = await Promise.all(sets[id].map(async ([file,zh,english])=>{
+  const img = contentImages[`/src/content/blog/works/${id}/${file}.jpg`]
+  const {src} = await getImage({src:img,width:Math.min(img.width,1200),format:'webp'})
+  return {src, label:en?english:zh}
+}))
+const [title, question, observation] = notes[id][en ? 'en' : 'zh']
+const Frame = detail ? 'div' : 'a'
+---
+<figure data-angles data-pagefind-ignore>
+  <Frame class="view" href={detail ? undefined : getRelativeLocaleUrl(lang, '/blog/works/'+id+'/')}>
+    <img src={views[0].src} alt={title+' · '+views[0].label} width="1200" height="675"
+      decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}/>
+  </Frame>
+  <div class="angles" role="group" aria-label={title} hidden>
+    {views.map(({src,label},i)=><button type="button" data-src={src} aria-pressed={i===0} data-alt={title+' · '+label}>{label}</button>)}
+  </div>
+  <span role="status" data-load-error></span>
+  {detail && <figcaption><strong>{question}</strong>{observation}</figcaption>}
+</figure>
+<script>
+  import { registerPageInit } from '@utils/pageInit'
+  import { reveal } from './reveal'
+  registerPageInit(()=>{
+    document.querySelectorAll<HTMLElement>('[data-angles]').forEach(figure=>{
+      const buttons = figure.querySelectorAll<HTMLButtonElement>('button')
+      const group = figure.querySelector<HTMLElement>('.angles')!
+      if (!group.hidden) return
+      group.hidden = false
+      const frame = figure.querySelector<HTMLElement>('.view')!
+      for (const button of buttons) {
+        button.onclick = () => reveal(frame,button.dataset.src!,button.dataset.alt!,button,()=>{
+          buttons.forEach(b=>b.setAttribute('aria-pressed', String(b===button)))
+        })
+      }
+    })
+  })
+</script>
+<style>
+  figcaption {margin-top:1.2rem;color:var(--text-color-70);font:400 .95rem/1.9 var(--ui-font)}
+  figcaption strong {display:block;font-size:1.08rem;color:var(--text-color);margin-bottom:.25rem}
+  .view {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:.4rem;background:var(--button-hover-color)}
+  .view :global(img) {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--button-hover-color)}
+  .angles:not([hidden]) {display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.65rem}
+  button {cursor:pointer;padding:.42rem .8rem;min-height:37px;border-radius:.28rem;font:500 .83rem/1.5 var(--nt-mono);color:var(--text-color-70)}
+  button:hover {background:var(--button-hover-color)}
+  button[aria-pressed=true] {background:var(--text-color);color:var(--bg-color)}
+  @media(width<31rem){button{padding:.36rem .56rem;font-size:.78rem}.angles:not([hidden]){gap:.18rem}}
+</style>

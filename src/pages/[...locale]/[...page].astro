@@ -1,5 +1,6 @@
 ---
 import MainPageLayout from '@layouts/MainPageLayout.astro';
+import Journal from '@components/journal/Journal.astro'
 import Cover from '@components/Cover.astro';
 import PostPage from '@components/PostPage.astro';
 import Navi from '@components/control/Navi.astro';
@@ -75,7 +76,7 @@ const usePhotoCover = page.currentPage === 1 && photoCoverEnabled();
 const coverImage = siteConfig.theme.photoCover.image;
 const shareImage = usePhotoCover && (coverImage.startsWith('/') || /^https?:\/\//.test(coverImage))
     ? coverImage
-    : undefined;
+    : page.currentPage === 1 ? '/photos/photo-260901/01.jpg' : undefined;
 
 // 自动翻页：把下一页的地址一起渲染进哨兵（构建时算好），客户端滚到底时按它去取。
 // 地址规则与 Navi 里的 getPageUrl 保持一致（第 1 页是 /）。
@@ -87,10 +88,12 @@ const nextPageUrl = nextPage <= page.lastPage
 ---
 
 <MainPageLayout title={pageTitle} lang={currentLang} image={shareImage} photoCover={usePhotoCover}>
-    <Cover title={t("cover.title.home")} subTitle={t("cover.subTitle.home")} photo={usePhotoCover} />
+    {page.currentPage === 1 && !usePhotoCover
+      ? <Journal lang={currentLang}/>
+      : <Cover title={t("cover.title.home")} subTitle={t("cover.subTitle.home")} photo={usePhotoCover} />}
     <!-- id="post-feed"：自动翻页要往里追加新卡片；卡片本身样式不变，只是多了一层普通容器 -->
     <div id="post-feed">
-        <PostPage page={page} />
+        <PostPage page={page} hasHero={page.currentPage === 1 && !usePhotoCover} />
     </div>
     <AutoPaginate nextUrl={nextPageUrl} />
     <Navi page={page} />

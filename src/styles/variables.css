@@ -2,7 +2,7 @@
   color-scheme: light;
 
   /* 布局变量 */
-  --header-width: min(1024px,90vw);
+  --header-width: min(1120px,90vw);
   --page-width: min(776px, 90vw);
   --toc-offset-left: calc(50vw + var(--page-width) / 2 + 3rem);
   --toc-width: calc((100vw - var(--page-width)) / 2 - 3rem);
@@ -19,13 +19,13 @@
  * --button-border-color    按钮边框色
 */
 :root {
-    --bg-color: #fbfbfb;
-    --text-color: #000000;
-    --text-color-70: #4c4c4c;
+    --bg-color: #f7f2e9;
+    --text-color: #28241f;
+    --text-color-70: #60584f;
     --shadow-color: rgba(0, 0, 0, 0.15);
-    --link-color: #003b6e;
-    --button-hover-color: #eeeeee;
-    --button-border-color: #d6d6d6;
+    --link-color: #98401c;
+    --button-hover-color: #ede5d9;
+    --button-border-color: #d9cfc1;
 
     --warning-text-color: #4d3800;
     --warning-bg-color: #fff7ed;
@@ -47,11 +47,11 @@
   [data-theme="dark"] {
     color-scheme: dark;
 
-    --bg-color: #0a0a0a;
-    --text-color: #ffffff;
-    --text-color-70: #b5b5b5;
+    --bg-color: #181715;
+    --text-color: #f8f1e7;
+    --text-color-70: #c5bdb3;
     --shadow-color: rgba(255, 255, 255, 0.15);
-    --link-color: #57ace7;
+    --link-color: #ffb283;
     --button-hover-color: #262626;
     --button-border-color: #3d3d3d;
 

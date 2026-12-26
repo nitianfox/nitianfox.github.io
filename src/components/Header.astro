@@ -97,12 +97,12 @@ if (profileConfig.indexPage) {
         <a href={ indexPage } class="group flex items-center gap-2.5">
             <img
                 src={ baseUrl(profileConfig.avatar) }
-                alt={ siteConfig.title }
+                alt=""
                 width="44"
                 height="44"
                 class="w-11 h-11 rounded-full object-cover border border-[var(--button-border-color)] group-hover:opacity-75 transition-opacity"
             />
-            <span class="text-3xl font-bold hover:opacity-60 transition-opacity">程</span>
+            <span class="wordmark">NTFO<b>X</b></span>
         </a>
     </div>
     
@@ -185,9 +185,9 @@ if (profileConfig.indexPage) {
         
         <div class="flex items-center justify-between p-5 border-b border-[var(--button-border-color)]">
             <span class="flex items-center gap-2.5 header-logo">
-                <img src={ baseUrl(profileConfig.avatar) } alt={ siteConfig.title } width="36" height="36"
+                <img src={ baseUrl(profileConfig.avatar) } alt="" width="36" height="36"
                      class="w-9 h-9 rounded-full object-cover border border-[var(--button-border-color)]" />
-                <span class="text-xl font-bold">程</span>
+                <span class="wordmark">NTFO<b>X</b></span>
             </span>
             <button id="mobile-menu-close" aria-label={currentLang === "en" ? "Close menu" : "关闭菜单"} class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[var(--button-hover-color)] transition-colors">
                 <Icon name="fa6-solid:xmark" class="w-5 h-5" />
@@ -268,12 +268,28 @@ if (profileConfig.indexPage) {
   font-family: "EB Garamond", cursive;
   letter-spacing: 1px;
 }
+  .wordmark {font:800 1.58rem/1 var(--nt-mono);letter-spacing:.025em}
+  .wordmark b {color:var(--link-color);display:inline-block}
+  @media(prefers-reduced-motion:no-preference){
+    .wordmark b {transition:transform .4s}
+    .header-logo a:hover .wordmark b {transform:rotate(90deg)}
+  }
+  @media(max-width: 870px){
+    #header-bar .header-logo {padding-right:0}
+    #header-bar .wordmark {font-size:1.16rem}
+    #header-bar .header-logo a {gap:6px}
+    #header-bar .header-logo img {width:34px;height:34px}
+    .header-tools {padding-left:4px;gap:5px}
+  }
+  @media(max-width: 355px){
+    #header-bar .header-logo img {display:none}
+  }
   @media (max-width: 380px) {
     #header-bar { max-width: 96vw; }
     #header-bar .header-logo { padding-right: 0; }
     #header-bar .header-logo a { gap: 5px; }
-    #header-bar .header-logo img { width: 34px; height: 34px; }
-    #header-bar .header-logo span { font-size: 24px; }
+    #header-bar .header-logo img { width: 30px; height: 30px; }
+    #header-bar .wordmark {font-size: 17px;}
     .header-tools { gap: 4px; padding-left: 4px; }
     .header-tools button { width: 38px; }
   }

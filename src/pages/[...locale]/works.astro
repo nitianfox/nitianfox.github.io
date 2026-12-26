@@ -1,7 +1,11 @@
 ---
+import Arrow from '@components/journal/Arrow.astro'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
 import Cover from '@components/Cover.astro'
 import FabMenu from '@components/control/FabMenu.astro'
+import Angles from '@components/journal/Angles.astro'
+import Discover from '@components/journal/Discover.astro'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
 import WorkGrid from '@components/misc/WorkGrid.astro'
 import BoardGrid from '@components/misc/BoardGrid.astro'
 
@@ -55,8 +59,21 @@ const categories = portfolio.categories.map((cat) => ({
             <a href="#all">{en ? 'All works' : '全部作品'} <span>{total} ↓</span></a>
         </nav>
 
+        <section class="spotlight">
+            <Angles id="02-19" lang={currentLang} priority/>
+            <div>
+                <div class="spot-label">{en ? 'IN FOCUS' : '作品特写'}　/　02-19</div>
+                <h2>{en ? 'Inside a camera lens' : '相机镜头爆炸图'}</h2>
+                <p>{en ? 'How do the glass elements fit inside the barrel? Switch between the assembled lens, the exploded view and the optical layout.' : '镜筒里，镜片是怎样排列的？从外观切换到分解图，沿光轴看清镜片组和外壳的装配关系。'}</p>
+                <div class="spot-actions">
+                    <a href={getRelativeLocaleUrl(currentLang,'/blog/works/02-19/')}>{en ? 'View project' : '查看作品'} <Arrow/></a>
+                    <Discover lang={currentLang}/>
+                </div>
+            </div>
+        </section>
+
         <!-- ① 精选：每类按权重取前几件（展板 4 / 动画 2 / 渲染 4 / 平面 4） -->
-        {FEATURED.map(([name, n], index) => {
+        {FEATURED.map(([name, n]) => {
             const cat = categories.find((c) => c.name === name);
             if (!cat) return null;
             const list = cat.works.slice(0, n);
@@ -66,7 +83,7 @@ const categories = portfolio.categories.map((cat) => ({
                         {categoryTitle(cat.name)}
                         <a class="section-link" href={`#all-${cat.name}`}>{en ? 'Selected' : '精选'} {list.length} / {cat.count} ↓</a>
                     </h2>
-                    <WorkGrid works={list} lang={currentLang} boards={name === '展板'} priority={index === 0} />
+                    <WorkGrid works={list} lang={currentLang} boards={name === '展板'} />
                 </section>
             );
         })}
@@ -178,4 +195,14 @@ const categories = portfolio.categories.map((cat) => ({
         .work-nav { margin-bottom: 1.5rem; gap: 0; }
         .work-nav a, .sort-btn { padding: .65rem .55rem; }
     }
+</style>
+
+<style>
+    .spotlight {display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:clamp(2rem,4vw,4rem);margin:0 auto 4rem;font-family:var(--ui-font)}
+    .spot-label {font:500 .8rem/1.5 var(--nt-mono);color:var(--link-color);letter-spacing:.08em}
+    .spotlight h2 {font:650 clamp(1.5rem,2.4vw,2rem)/1.3 var(--nt-mono);margin:.8rem 0}
+    .spotlight p {line-height:1.9;color:var(--text-color-70)}
+    .spot-actions {display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:1.5rem}
+    .spot-actions>a {color:var(--link-color);font-weight:600}
+    @media(width<48rem){.spotlight{grid-template-columns:1fr;gap:1.1rem;margin-bottom:2.5rem}.spot-actions{margin-top:1rem}}
 </style>

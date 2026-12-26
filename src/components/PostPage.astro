@@ -4,7 +4,7 @@ import PostCard from '@components/PostCard.astro';
 import type { CollectionEntry } from 'astro:content';
 
 const { page } = Astro.props;
-// 置顶文章可能没有配图，优先加载首张实际封面。
+// 没有手记大图时，优先加载首页首张实际封面。
 const firstCover = page.data.findIndex((entry: CollectionEntry<'blog'>) => entry.data.image);
 
 ---
@@ -17,7 +17,7 @@ const firstCover = page.data.findIndex((entry: CollectionEntry<'blog'>) => entry
             pubDate={entry.data.pubDate}
             url={entry.id} 
             fallback={entry.isFallback}
-            priority={index === firstCover && page.currentPage === 1}
+            priority={index === firstCover && page.currentPage === 1 && !Astro.props.hasHero}
         >
         </PostCard>
 ))}
