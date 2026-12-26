@@ -1,7 +1,7 @@
 ---
 title: How This Site Is Built
 pubDate: 2023-09-01
-description: The first post — what this site is for, why it is static, the stack and the ideas behind it, and the plan to host it on GitHub and Cloudflare.
+description: "How a Markdown post becomes a page, an archive entry, and a search result on the bilingual NTFOX website."
 category: Site
 image: ""
 draft: false
@@ -9,30 +9,27 @@ slugId: how-this-site-works
 pinTop: 1
 ---
 
-This is Cheng's static site, a home for practice projects and everyday tinkering notes. This first post is about the site itself: what goes here, how it is put together, and how it will be deployed.
+A reader might open this post from the home page, find it by year in the archive, or search for a phrase in the text. I maintain one Markdown file per language. The build turns each file into a page and connects it to all three entry points.
 
 ## What goes here
 
-- **Practice projects** — small things I build and experiments I run, whenever they are worth showing
-- **Tinkering notes** — setting up environments, hitting walls, fixing them. The point is that future me can follow them and redo it
-- **Everyday notes** — thoughts too small for their own post but too good to throw away
+The [portfolio](/en/works/) groups projects by discipline. [Photography](/en/photos/) keeps the images in each series together. The [archive](/en/archives/) lists published posts by year and lets readers combine categories.
+
+A project card uses a thumbnail and a short subtitle. Its detail page has room for the design decisions, production notes, and images behind the work.
 
 ## Why static
 
-The obvious win: **no server and no database**. Every page is already rendered into plain HTML at build time, so hosting is just a folder of files.
+My notes and photographs change when I publish an update. Astro can prepare the HTML and process images at that point, so a reader can open the resulting page without a database query.
 
-That means:
+That choice has a cost. Editing a source file requires a new build and deployment. Features that store visitor contributions, such as comments, would need a separate service. Comments are currently disabled.
 
-- **Hosting is basically free** — GitHub Pages or Cloudflare Pages can serve it as is
-- **It is fast** — no backend queries, no database round trips; a CDN just hands out static files
-- **It is hard to break** — nothing to maintain, nothing to upgrade; if a host dies, upload the folder somewhere else
-- **It is easy to back up** — the whole site is Markdown plus images, and with git the full history comes along
+<span id="under-the-hood-what-a-build-actually-does" class="scroll-mt-24"></span>
 
-The trade-off is **no backend**: comments, likes and anything server-side either get dropped or outsourced to a third party. This site currently has comments off.
+## From Markdown to a published page
 
-## Under the hood: what a build actually does
+### Files and languages
 
-Writing a post means writing Markdown — one folder per post, one file per language:
+Each post has its own directory. This one contains two language versions.
 
 ```text
 src/content/blog/how-this-site-works/
@@ -40,44 +37,28 @@ src/content/blog/how-this-site-works/
 └── en.md
 ```
 
-A frontmatter block at the top carries the metadata:
+The YAML front matter records the title, publication date, summary, category, and pinning priority. The directory determines the URL. This post lives at `/blog/how-this-site-works/` in Chinese and `/en/blog/how-this-site-works/` in English. When an English translation is unavailable, readers can still open the Chinese original.
 
-```yaml
----
-title: How This Site Is Built
-pubDate: 2026-10-03
-description: One-line summary
-category: Site
-slugId: how-this-site-works
-pinTop: 1
----
-```
+### Building and indexing
 
-Then a single build step (`pnpm build`) does four things:
+Running `pnpm build` generates article pages, paginated lists, and the archive. Astro also produces the [RSS feed](/rss.xml), [sitemap](/sitemap.xml), and [robots.txt](/robots.txt). A script handles the deployment path and records build information. Pagefind then indexes the completed pages in both languages.
 
-1. **Compiles Markdown into HTML** — headings, code blocks, tables and math are all resolved at build time, so the output is static pages with no JavaScript by default.
-2. **Loads JS only where something is interactive** — the search box, table of contents and archive filters are Svelte components loaded on demand. The "islands" approach keeps the static text untouched.
-3. **Scans the generated pages and builds a search index** — search runs entirely in the browser against a local index. No search service, no requests leaving the page.
-4. **Emits `sitemap.xml`, `rss.xml` and `robots.txt`** as build artifacts, so there is nothing to maintain by hand.
+When you search, the browser downloads the relevant index fragments and matches the query locally. Indexing article bodies keeps repeated summaries from the home page and archive out of the results.
 
-What is left in `dist/` is a folder that any static host can serve.
+### Interactions in the browser
 
-Navigation gets extra treatment: clicking a link does not reload the whole page — the new page is fetched and only the content area is swapped, with fade transitions and hover prefetching. Images also get a blurred placeholder generated at build time, so a slow image never shows up as a blank box.
+swup fetches the destination page and replaces the main content while keeping the navigation and search controls in place. Svelte powers the article outline. A small inline script filters the archive, and all article links remain available with JavaScript disabled.
 
-Styling is Tailwind plus a set of CSS variables; the light and dark palettes live in one file, so recolouring never means digging through components. The site is bilingual: `/` is Chinese and `/en/` is English.
+Images can show a gradient sampled from the original while they load. Tailwind CSS and custom styles define the layout, with shared color variables for light and dark themes.
 
-## Deployment plan
+<span id="deployment-plan" class="scroll-mt-24"></span>
 
-Three layers:
+## Publishing and checking a release
 
-- **Code** on GitHub — every change is recorded, and mistakes can be rolled back
-- **The site** on GitHub Pages or Cloudflare Pages — push and it builds and publishes `dist/` automatically
-- **Cloudflare** for the domain and caching — DNS plus a CDN in front
+GitHub stores the source and its revision history. Updates to the main branch trigger separate builds for GitHub Pages and Cloudflare Pages. All three domains use `https://204041.xyz` for canonical URLs, the RSS feed, and the sitemap.
 
-Since the output is purely static, any of those layers can be swapped: move `dist/` somewhere else and no code changes.
-
-Two details to handle at launch: point the site URL in the build config at the real domain (otherwise sitemap, RSS and share cards still link to localhost), and if the site ends up under a subpath like `username.github.io/repo`, configure a path prefix.
+After a release, I compare the commit in `/build-info.json` on each domain with the intended revision. I then open a post from the home page and check search, language switching, and images. Moving the site also requires checking its domain and base path.
 
 ## What comes next
 
-Whatever I actually do next — one post at a time, in the order it happens. The archive page groups posts by year automatically, so there is no index to maintain.
+I will continue to document the choices, revisions, and limitations behind my projects. Browse the [archive](/en/archives/) or subscribe to the [RSS feed](/rss.xml) for updates.

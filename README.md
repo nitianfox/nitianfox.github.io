@@ -1,51 +1,75 @@
-# NTFOX
+# NTFOX 个人网站
 
-程的个人站，首页按置顶和日期展示文章，另有工业设计作品集、摄影、归档和关于。基于 Astro 7、Svelte 5、Tailwind 4 和 [Momo](https://github.com/Motues/Momo)（MIT）。
+[正式网站](https://204041.xyz/) · [作品集](https://204041.xyz/works/) · [摄影](https://204041.xyz/photos/) · [文章归档](https://204041.xyz/archives/)
 
-[正式站](https://204041.xyz/) · [Cloudflare Pages](https://ntfox.pages.dev/) · [GitHub Pages](https://nitianfox.github.io/) · [构建记录](https://github.com/nitianfox/nitianfox.github.io/actions/workflows/deploy-pages.yml)
+NTFOX 是程的工业设计作品集、摄影与技术记录网站。站点基于 Astro 7、Svelte 5 和 Tailwind CSS 4 构建，主题改造自 [Momo](https://github.com/Motues/Momo)（MIT）。正文使用 Markdown，搜索使用 Pagefind 本地索引。
 
-## 开始维护
+## 按任务查阅
 
-使用 Node 22（至少 22.18）和 pnpm 11.7.0。在仓库根目录执行，安装会包含 CMS 工作区。
+| 要完成的工作 | 操作依据 |
+| --- | --- |
+| 在已有文章中增加章节 | [标题层级、章节模板与实际示例](内容编写规范.md#2-为已有文章新增章节) |
+| 新建文章、作品或摄影系列 | [文章模板与字段说明](内容编写规范.md#3-新建独立文章) · [分类模板与清单](内容编写规范.md#4-按内容类型组织正文) |
+| 修改主题、导航、语言或域名 | [站点配置与定制](自定义指南.md) |
+| 使用本地 CMS | [编辑、预览、保存与故障排查](cms/AGENTS.md) |
+| 将任务交给 AI 或其他协作者 | [内容目录入口](src/content/AGENTS.md) · [维护流程](给AI的操作说明.md) |
+
+## 本地环境
+
+使用 Node.js 22（至少 22.18）和 pnpm 11.7.0。以下命令均从仓库根目录运行。首次安装包含 CMS 工作区。
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev                    # 本地开发，通常是 http://localhost:4321/
-pnpm cms                    # 单独开终端，仅本机 http://localhost:5188/
+pnpm dev
 ```
 
-开发服务器不生成 Pagefind。验证搜索或准备发布时，先停止占用同一端口的开发服务器，再运行以下命令。
+按终端提示访问开发站，通常为 `http://localhost:4321/`。需要图形化编辑时，另开终端运行 `pnpm cms`，访问 `http://localhost:5188/`。CMS 可直接写入文件，只在本机使用。增删文章后重启开发服务器。
+
+## 文件与数据
+
+| 类型 | 位置 | 维护原则 |
+| --- | --- | --- |
+| 正文 | `src/content/blog/`、`src/content/spec/` | 文章、作品、摄影及关于页。正文和同目录媒体共同维护。 |
+| 展示清单 | `src/data/{portfolio,boards,photos}.json` | 手工维护。历史 `generated` 字段不代表有可运行的生成器。 |
+| 公开资源 | `public/` | 保留缩略图、摄影副本、音视频、头像、图标和 `_headers` 的公开路径。 |
+| 构建与发布 | `src/` 中的代码与配置、`script/`、锁文件、`pagefind.yml`、`.github/workflows/` | 通过版本管理维护。禁止运行会覆盖定制内容的 `pnpm momo update`。 |
+| 本地工具 | `cms/` | 编辑器、预览服务及测试。后台不随前台部署。 |
+| 可再生文件 | `dist/`、`.astro/`、`node_modules/` | 可由安装或构建重新生成，不提交。发布目录为完整的 `dist/`。 |
+| 历史资料 | 可能存在的 `.backup/`、`.momo/` | 核实来源与恢复价值后再处理。 |
+
+## 构建与验收
+
+先停止占用同一端口的开发服务器。开发模式不会生成 Pagefind 索引，搜索必须在生产构建中验证。
 
 ```sh
-pnpm build                  # Astro → 子路径处理与构建信息 → Pagefind
-pnpm audit:site             # 离线检查页面、链接、锚点、资源、数据清单、SEO 和订阅源
-pnpm preview                # 按终端显示的地址打开生产构建
+pnpm build
+pnpm audit:site
+pnpm preview
 ```
 
-检查脚本依赖 CMS 工作区的 jsdom。异常时退出码为 1。外链、动态交互和第三方服务仍要实测。改文章见 [给 AI 的操作说明](给AI的操作说明.md)，改主题和数据见 [自定义指南](自定义指南.md)，后台写回与测试见 [CMS 指南](cms/AGENTS.md)。
+构建依次生成静态页面、处理部署路径与版本信息、建立搜索索引。离线检查使用 CMS 工作区中的 jsdom，发现异常时返回非零退出码。预览地址以终端输出为准。
 
-## 文件用途
-
-| 类型 | 路径与处理方式 |
+| 检查范围 | 验收方式 |
 | --- | --- |
-| 内容源 | `src/content/blog/` 含文章、作品和摄影详情，`src/content/spec/` 含关于页。Markdown 与配图共同维护。 |
-| 展示清单 | `src/data/{portfolio,boards,photos}.json` 是手维护的数据。`generated` 是历史时间，不能据此判定文件可再生成。 |
-| 运行时资源 | `public/` 原样进入发布目录。作品与展板缩略图、摄影副本、音视频、动图、头像、图标和 `_headers` 均须按路径保留。 |
-| 构建源 | `src/` 其余代码、配置、锁文件、`script/`、`pagefind.yml` 和 `.github/workflows/` 决定构建与发布。CMS 只在本地运行。 |
-| 可再生成 | `dist/`（含 `_astro/`、`pagefind/` 和 `build-info.json`）、`.astro/`、`node_modules/` 不提交。部署时发布完整的 `dist/`。 |
-| 历史资料 | 旧模板的 `.backup/`、`.momo/` 如存在，先确认来源、备份与恢复需求。旧生成器已移除，勿用模板更新覆盖本站。 |
+| 内容 | 直接访问详情，再从站内入口点击进入。检查标题、摘要、目录定位、图注、媒体与链接。 |
+| 导航与阅读 | 核对桌面和手机的菜单、浅深色、双语路径、焦点和正文宽度。 |
+| 搜索与归档 | 用正文关键词检索并进入结果。核对分类多选、刷新、返回和可见条目数。 |
+| 作品与摄影 | 检查精选和全部作品、排序、详情、灯箱，以及摄影顺序与比例。 |
+| CMS | 变更涉及内容写回或编辑器时，按 [CMS 测试步骤](cms/AGENTS.md#测试)检查临时文章与预览。 |
 
-## 发布、核验与回滚
+## 发布与恢复
 
-1. 从干净的最新 `origin/main` 创建本地分支。核对 `git status`、`git diff --check` 和逐文件差异。复核隐私、授权、链接及下方回归范围。
-2. 通过构建、离线检查和桌面/手机预览后，按站主本次授权发布。推送前用 `git ls-remote origin refs/heads/main` 对照基线，有新提交先整合并重新验证。普通快进推送至 `main` 会触发两个平台各自构建。勿强推。Windows 的 `publish.ps1` 会暂存全部文件并推送当前分支，先确认分支和文件。手工上传脚本仅作兜底。
-3. 在 Actions 核对对应提交的 build 和 deploy，逐域检查 `/build-info.json` 中的 `commit`、首页、作品、摄影、搜索和 `/sitemap.xml`。三个域的 canonical 均指向正式站。
-4. 回滚时在最新 main 上 `git revert <本次提交>`，复核差异再构建、检查和正常发布。只恢复单个文件可用 `git restore --source=<基线> -- <路径>`，先确认没有未保存编辑。
+1. 核对当次授权、隐私检查和验收结果。检查 `git status -sb`、`git diff --check`、`git diff --cached --check` 及逐文件差异。记录可恢复基线。
+2. 用 `git ls-remote origin refs/heads/main` 对照远端与工作基线。若出现新提交，先整合并复测。仅推送验收过的提交，禁止强推。Windows 的 `publish.ps1` 会暂存全部变更并推送当前分支，使用前核对范围。
+3. 正常推送到 `main` 后，检查 [GitHub Actions](https://github.com/nitianfox/nitianfox.github.io/actions/workflows/deploy-pages.yml) 的构建和部署任务，以及 Cloudflare Pages 的部署结果。
+4. 分别核对[主域版本](https://204041.xyz/build-info.json)、[Cloudflare 版本](https://ntfox.pages.dev/build-info.json)和 [GitHub 版本](https://nitianfox.github.io/build-info.json)。`commit` 应与目标提交一致，三域页面的 canonical 均指向主域。复测本次变更页面与关键交互。
+5. 整体撤销时，从最新主分支创建修复分支，执行 `git revert <目标提交>`。仅恢复单个文件时使用 `git restore --source=<基线> -- <路径>`，先确认没有未保存改动。复核差异并重新验收后再按授权发布。
 
 ## 维护记录
 
 | 版本 | 基线与变更 | 回归范围 |
 | --- | --- | --- |
+| 2026-12-26 · 内容规范修订 | 基线 `7723a62`。重编双语介绍、文章、作品与摄影文案，增加贡献入口和章节模板。 | 试建文章、作品、摄影模板。核对 382 个原章节定位点、197 处正文媒体引用、双语页面和[中文检索词](内容编写规范.md#搜索复核)。 |
 | 2026-12-26 · 第二轮 | `f058305` 起，归档改为静态列表和页内多选，摄影按原比例排版，精简作品列表字体加载。构建信息按站点地图记录域名。 | 验证归档数量与分享链接、中英文切换、移动抽屉、后退恢复、禁用脚本、照片比例和原有核心功能。 |
 | 2026-12-26 | `4bef222` 起，整理模板残留、精简归档、改善作品与摄影展示、补齐双语链接和本地检查 | 177 个 HTML（含 404）、176 个 sitemap 地址、146 个搜索页面。桌面和手机从首页点进作品，验证排序、详情与灯箱，再测主题、语言、搜索、摄影、归档和自动翻页。CMS 运行冒烟测试。 |
 
