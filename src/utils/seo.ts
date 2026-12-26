@@ -8,6 +8,7 @@ import { getImage } from 'astro:assets'
 import { i18n } from 'astro:config/client'
 import { profileConfig, siteConfig } from '@/config'
 
+import { stripLocale } from './locale'
 import { contentImages } from './contentImages'
 
 /** 站内路径 -> 绝对 URL（已带 base 的路径不会重复拼接） */
@@ -48,20 +49,6 @@ export function bcp47(lang?: string): string {
 export function localeCodes(): string[] {
     const locales = i18n?.locales || []
     return locales.map((l) => (typeof l === 'string' ? l : l.path))
-}
-
-/** 去掉路径开头的语言前缀，得到「语言无关」路径 */
-export function stripLocale(pathname: string): string {
-    let p = String(pathname || '/').replace(/index\.html$/i, '')
-    const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
-    if (base && p.startsWith(`${base}/`)) p = p.slice(base.length)
-
-    const prefixDefault = !!i18n?.routing?.prefixDefaultLocale
-    const segment = p.replace(/^\/+/, '').split('/')[0]
-    if (segment && localeCodes().includes(segment) && (segment !== i18n.defaultLocale || prefixDefault)) {
-        p = `/${p.replace(/^\/+/, '').split('/').slice(1).join('/')}`
-    }
-    return p.startsWith('/') ? p : `/${p}`
 }
 
 /** 同一页面在各语言下的 URL（hreflang 用） */

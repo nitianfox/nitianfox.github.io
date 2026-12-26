@@ -3,6 +3,7 @@ import "@styles/global.css"
 import { Icon } from "astro-icon/components"
 import { profileConfig, siteConfig } from "@/config"
 import { baseUrl } from "@utils/urlUtils"
+import { stripLocale } from '@utils/locale'
 import Studio from './control/Studio.astro'
 
 import { i18n } from "astro:config/client";
@@ -18,26 +19,8 @@ const showLanguageSwitcher = (i18n?.locales?.length ?? 0) > 1;
 // 收集所有文章分类（含未分类），按名称排序，用于移动端侧边栏
 const categories = await getBlogCategories(currentLang);
 
-// 获取当前页面在不同语言下的路径
-const getLocalePath = (path: string, targetLocale: string) => {
-  const rawPath = Astro.url.pathname;
-  const defaultLocale = i18n?.defaultLocale || "zh-cn";
-  // 404 页没有多语言版本（只有一个 404.html），切语言就回首页，否则会再吃一次 404
-  const currentPath = /\/404\/?$/.test(rawPath) ? "/" : rawPath;
-  
-  // 移除当前语言前缀
-  let basePath = currentPath;
-  if (currentLang && currentLang !== defaultLocale) {
-    basePath = currentPath.replace(`/${currentLang}`, "") || "/";
-  }
-  
-  // 添加目标语言前缀（默认语言不需要前缀）
-  if (targetLocale && targetLocale !== defaultLocale) {
-    return `/${targetLocale}${basePath}`;
-  }
-  
-  return basePath;
-};
+// 404 页没有翻译，切换语言回到对应首页。
+const localePath = /\/404\/?$/.test(Astro.url.pathname) ? '/' : stripLocale(Astro.url.pathname)
 
 const indexPage = getRelativeLocaleUrl(currentLang, "/");
 const archivesPage = getRelativeLocaleUrl(currentLang, "/archives/");
@@ -82,7 +65,7 @@ let introPage : string;
 if (profileConfig.indexPage) {
     introPage = profileConfig.indexPage;
 } else {
-    introPage = import.meta.env.BASE_URL;
+    introPage = baseUrl('/');
 }
 ---
 
@@ -120,12 +103,12 @@ if (profileConfig.indexPage) {
             
           <div id="language-menu" data-default-locale={i18n?.defaultLocale || 'zh-cn'} class="hidden absolute right-0 mt-2 w-30 bg-[var(--bg-color)] border border-[var(--button-border-color)] rounded-lg shadow-lg z-50">
               <div class="py-1 text-right">
-                  <a data-lang="zh-cn" href={getLocalePath("/", "zh-cn")} class={`lang-option block mx-2 my-1 p-2 text-sm rounded ${
+                  <a data-lang="zh-cn" href={getRelativeLocaleUrl("zh-cn", localePath)} class={`lang-option block mx-2 my-1 p-2 text-sm rounded ${
                     currentLang === "zh-cn" ? "bg-[var(--button-hover-color)]" : "hover:bg-[var(--button-hover-color)]"}`}>
                     <span class={`lang-dot mr-2 ${currentLang === "zh-cn" ? "" : "hidden"}`}><Icon name="fa6-solid:circle" class="w-2 h-2 inline" /></span>
                     简体中文
                   </a>
-                  <a data-lang="en" href={getLocalePath("/", "en")} class={`lang-option block mx-2 my-1 p-2 text-sm rounded ${
+                  <a data-lang="en" href={getRelativeLocaleUrl("en", localePath)} class={`lang-option block mx-2 my-1 p-2 text-sm rounded ${
                     currentLang === "en" ? "bg-[var(--button-hover-color)]" : "hover:bg-[var(--button-hover-color)]"}`}>
                     <span class={`lang-dot mr-2 ${currentLang === "en" ? "" : "hidden"}`}><Icon name="fa6-solid:circle" class="w-2 h-2 inline" /></span>
                     English
@@ -253,8 +236,8 @@ if (profileConfig.indexPage) {
         )}
 
         <div class="mt-auto p-5 border-t border-[var(--button-border-color)] flex gap-1 text-sm opacity-70">
-             <!-- <a href={getLocalePath("/", "zh-cn")} class="text-sm opacity-70 active:text-[var(--link-color)]">简体中文</a>
-             <a href={getLocalePath("/", "en")} class="text-sm opacity-70 active:text-[var(--link-color)]">English</a> -->
+             <!-- <a href={getRelativeLocaleUrl("zh-cn", localePath)} class="text-sm opacity-70 active:text-[var(--link-color)]">简体中文</a>
+             <a href={getRelativeLocaleUrl("en", localePath)} class="text-sm opacity-70 active:text-[var(--link-color)]">English</a> -->
              © {profileConfig.startYear} - {new Date().getFullYear()} <a class="link-line" target="_self" href={introPage}>{profileConfig.name}</a>.
         </div>
     </div>
@@ -430,7 +413,7 @@ if (profileConfig.indexPage) {
 import { registerPageInit } from '@utils/pageInit';
 import { categoryKey } from '@utils/categories';
 import { lockPageScroll, unlockPageScroll } from '@utils/scrollLock';
-import { currentLangFromUrl, DEFAULT_LOCALE, LOCALES, syncDocumentLang } from '@utils/locale';
+import { currentLangFromUrl, stripLocale, syncDocumentLang } from '@utils/locale';
 import { getRelativeLocaleUrl } from '@utils/urlUtils';
 
 // 客户端换页时本脚本只会被执行一次（Astro 产出的是带 src 的 module，模块表去重）；
@@ -628,17 +611,6 @@ document.addEventListener('ntfox:category-change', () => {
   syncLanguageLinks();
 });
 
-/** 去掉语言前缀，得到与语言无关的路径（/en/friends/ -> /friends/） */
-function withoutLocalePrefix(pathname) {
-  const matched = LOCALES
-    .filter((code) => code !== DEFAULT_LOCALE)
-    .find((code) => pathname === `/${code}` || pathname.startsWith(`/${code}/`));
-  // ⚠️ 前缀长度要算上开头那个斜杠：'/en/friends/'.slice(2) 是 'n/friends/'（错），
-  // slice(3) 才是 '/friends/'。少算这一位会让换语言后落到 /n/... 这种 404 地址上。
-  const rest = matched ? pathname.slice(matched.length + 1) : pathname;
-  return rest.startsWith('/') ? rest : `/${rest}`;
-}
-
 /** 比较路径时忽略末尾斜杠：/archives 与 /archives/ 视为同一页 */
 const normalizePath = (path) => {
   const value = String(path || '/');
@@ -751,7 +723,7 @@ function syncLanguageLinks() {
   // 切换语言时仅保留归档的分类条件。
   const menu = document.getElementById('language-menu');
   if (menu) {
-    const basePath = document.querySelector('meta[name=robots]')?.content.startsWith('noindex') ? '/' : withoutLocalePrefix(pathname);
+    const basePath = document.querySelector('meta[name=robots]')?.content.startsWith('noindex') ? '/' : stripLocale(pathname);
     const category = new URLSearchParams(location.search).get('category');
     const query = category && normalizePath(basePath) === '/archives'
       ? '?category=' + encodeURIComponent(category) : '';

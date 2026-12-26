@@ -79,6 +79,22 @@ for (const path of pages) {
     for (const attr of ['href', 'src', 'poster', 'data-src', 'data-pagefind-script']) {
         for (const el of doc.querySelectorAll('[' + attr + ']')) check(el.getAttribute(attr), path)
     }
+    // 手记未选中的照片与随机作品缩略图只在脚本运行后进入 src / href。
+    for (const el of doc.querySelectorAll('[data-scenes]')) {
+        for (const frame of JSON.parse(el.dataset.scenes)) {
+            for (const field of ['href', 'image', 'to']) {
+                if (!frame[field]) errors.add(path + ' 手记缺少 ' + field)
+                else check(frame[field], path)
+            }
+        }
+    }
+    for (const el of doc.querySelectorAll('[data-pool]')) {
+        for (const [href, , thumbnail] of JSON.parse(el.dataset.pool)) {
+            if (!href || !thumbnail) errors.add(path + ' 随机作品缺少链接或封面')
+            check(href, path)
+            check(thumbnail, path)
+        }
+    }
     for (const el of doc.querySelectorAll('[srcset]')) {
         if (!el.srcset.startsWith('data:')) for (const item of el.srcset.split(',')) check(item.trim().split(/\s+/)[0], path)
     }
@@ -92,7 +108,7 @@ for (const [file, value, from] of archiveLinks)
 for (const [target, id, from] of anchors)
     if (!ids.get(target)?.has(id)) errors.add(`${from} → ${target}#${id}`)
 for (const url of sitemap) if (!expected.has(url)) errors.add(`站点地图多余地址 ${url}`)
-for (const el of xml('rss.xml').querySelectorAll('item > link')) check(el.textContent, 'rss.xml')
+for (const el of xml('rss.xml').querySelectorAll('channel > link, item > link')) check(el.textContent, 'rss.xml')
 for (const file of files) {
     if (!file.endsWith('.css')) continue
     for (const match of read('dist/' + file).matchAll(/url\(\s*["']?([^"')\s]+)/g)) check(match[1], file)

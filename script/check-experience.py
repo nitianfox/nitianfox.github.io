@@ -228,6 +228,66 @@ def desktop(page, base):
             page.press("#themeToggle", "ArrowRight")
 
 
+def gallery(page, base):
+    phone = page.viewport_size["width"] < 768
+    load(page, base + "/en/blog/works/power-wallet/")
+    frame = page.locator('[data-angles] .view[aria-haspopup=dialog]')
+    views = page.locator('.angles button')
+    dialog = page.locator("#momo-lightbox")
+    views.nth(1).click()
+    page.wait_for_selector('.angles button:nth-child(2)[aria-pressed=true]')
+    frame.press("Enter")
+    page.wait_for_selector("#momo-lightbox:modal")
+    page.wait_for_function("document.querySelector('#lb-img').naturalWidth > 0")
+    check(dialog.get_attribute("aria-label") == "Image viewer"
+          and page.locator("#lb-img").get_attribute("src") == views.nth(1).get_attribute("data-src"),
+          "opens the selected angle in the English viewer")
+    for key in ("Tab", "Shift+Tab"):
+        page.keyboard.press(key)
+        check(page.evaluate("!!document.activeElement.closest('#momo-lightbox')"), key + " stays in dialog")
+    if phone:
+        session = page.context.new_cdp_session(page)
+        gesture(session, 272, 400, -146, 3)
+        check(page.evaluate("""() => document.querySelector('.lightbox-next').getBoundingClientRect().top >=
+              document.querySelector('#lb-stage').getBoundingClientRect().bottom"""),
+              "portrait controls outside image")
+    else:
+        page.keyboard.press("ArrowRight")
+    page.wait_for_function("document.querySelector('#lb-counter').textContent.startsWith('3 /')")
+    page.keyboard.press("=")
+    check(int(page.locator("#lb-zoom").inner_text().rstrip("%")) > 100, "zoomed")
+    if phone:
+        gesture(session, 244, 400, -115, 0)
+        check(page.locator("#lb-counter").inner_text().startswith("3 /"), "zoom drag does not turn page")
+    page.keyboard.press("0")
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="hidden")
+    page.wait_for_selector('.angles button:nth-child(3)[aria-pressed=true]')
+    check(frame.evaluate("el=>el===document.activeElement"), "angle and focus restored")
+    inline = page.locator(".markdown-content img[data-lb-bound]").first
+    inline.scroll_into_view_if_needed()
+    inline.focus()
+    start = page.evaluate("scrollY")
+    page.keyboard.press("Space")
+    dialog.wait_for()
+    check(page.locator("#lb-counter").inner_text().startswith("1 /"), "article gallery is separate")
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="hidden")
+    check(inline.evaluate("el=>el===document.activeElement") and abs(page.evaluate("scrollY")-start) < 2,
+          "article focus and reading position restored")
+    load(page, base + "/blog/photo-230715/")
+    photo = page.locator(".markdown-content img[data-lb-bound]").first
+    if phone:
+        photo.tap()
+    else:
+        photo.click()
+    dialog.wait_for()
+    page.wait_for_function("document.querySelector('#lb-img').naturalWidth > 0")
+    check(dialog.get_attribute("aria-label") == "图片查看器", "photography viewer in Chinese")
+    page.locator(".lightbox-close").click()
+    dialog.wait_for(state="hidden")
+
+
 def stress(page, base):
     for path in ("/", "/en/works/", "/blog/works/02-17/"):
         load(page, base + path)
@@ -262,6 +322,8 @@ def main():
             new PerformanceObserver(l=>l.getEntries().filter(e=>!e.hadRecentInput)
               .forEach(e=>window.layoutShifts.push(e.value))).observe({type:'layout-shift',buffered:true})""")
             fn(page, base)
+            if fn in (desktop, mobile):
+                gallery(page, base)
             page.close()
         browser.close()
     check(not errors, "no page errors " + str(errors[:3]))

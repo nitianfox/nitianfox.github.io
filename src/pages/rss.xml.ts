@@ -2,14 +2,14 @@ import rss from "@astrojs/rss";
 import { getBlogEntrySort } from "../utils/contentUtils"
 import { i18nConfig, profileConfig } from '../config';
 import { getSiteTitle } from "../utils/siteTitle";
-import type { APIContext } from "astro";
+import { absoluteUrl } from "../utils/seo";
 
-export async function GET(context: APIContext) {
+export async function GET() {
     const blog = await getBlogEntrySort();
     return rss({
         title: getSiteTitle(),
         description: profileConfig.description,
-        site: context.site ?? "http://localhost:4321",
+        site: absoluteUrl("/"),
         // 订阅源只包含默认语言的文章，显式声明语言便于阅读器正确处理
         customData: `<language>${i18nConfig.defaultLanguage}</language>`,
         items: blog.slice(0, 20).map((post) => ({
@@ -19,7 +19,7 @@ export async function GET(context: APIContext) {
             categories: post.data.category ? [post.data.category] : undefined,
             // 从 `id` 属性计算出 RSS 链接
             // 这个例子假设所有的文章都被渲染为 `/blog/[id]` 路由
-            link: `/blog/${post.id}/`,
+            link: absoluteUrl(`/blog/${post.id}/`),
         })),
     })
 }

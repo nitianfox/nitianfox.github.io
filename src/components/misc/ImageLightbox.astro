@@ -6,44 +6,46 @@
  *       前后切换（按钮 / 方向键 / 左右滑动 / 点击两侧）、Esc 关闭、说明文字与计数。
  * 基准比例按设备区分：桌面端打开时默认 86%，移动端（≤776px）保持 100%（适应屏幕）；
  * 切图 / 双击复位 /「默认比例」按钮都回到该基准（见 baseScale / DESKTOP_BASE_SCALE）。
- * 只作用于 .markdown-content 里的正文图片（链接内的图片除外）。
+ * 正文图片与作品详情视角使用独立图组。链接内的图片保留原跳转。
  */
+const en = Astro.currentLocale === 'en'
 ---
 
-<div class="lightbox" id="momo-lightbox" role="dialog" aria-modal="true" aria-label="图片查看器" hidden>
+<dialog class="lightbox" id="momo-lightbox" aria-label={en ? 'Image viewer' : '图片查看器'} hidden>
   <div class="lightbox-backdrop" data-act="close"></div>
 
   <div class="lightbox-stage" id="lb-stage">
     <img class="lightbox-img" id="lb-img" alt="" draggable="false" decoding="async" />
   </div>
 
-  <button class="lightbox-nav lightbox-prev" data-act="prev" type="button" aria-label="上一张" title="上一张 (←)">
+  <button class="lightbox-nav lightbox-prev" data-act="prev" type="button" aria-label={en ? 'Previous image' : '上一张'} title={en ? 'Previous image (←)' : '上一张 (←)'}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
   </button>
-  <button class="lightbox-nav lightbox-next" data-act="next" type="button" aria-label="下一张" title="下一张 (→)">
+  <button class="lightbox-nav lightbox-next" data-act="next" type="button" aria-label={en ? 'Next image' : '下一张'} title={en ? 'Next image (→)' : '下一张 (→)'}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
   </button>
 
   <div class="lightbox-bar">
-    <span class="lightbox-counter" id="lb-counter">1 / 1</span>
+    <span class="lightbox-counter" id="lb-counter" aria-live="polite">1 / 1</span>
     <span class="lightbox-spacer"></span>
-    <button class="lightbox-btn" data-act="zoom-out" type="button" aria-label="缩小" title="缩小 (-)">
+    <button class="lightbox-btn" data-act="zoom-out" type="button" aria-label={en ? 'Zoom out' : '缩小'} title={en ? 'Zoom out (-)' : '缩小 (-)'}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
     </button>
     <span class="lightbox-zoom" id="lb-zoom">100%</span>
-    <button class="lightbox-btn" data-act="zoom-in" type="button" aria-label="放大" title="放大 (+)">
+    <button class="lightbox-btn" data-act="zoom-in" type="button" aria-label={en ? 'Zoom in' : '放大'} title={en ? 'Zoom in (+)' : '放大 (+)'}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line><line x1="8" y1="11" x2="14" y2="11"></line><line x1="11" y1="8" x2="11" y2="14"></line></svg>
     </button>
-    <button class="lightbox-btn" data-act="reset" type="button" aria-label="默认比例" title="默认比例 (0)">
+    <button class="lightbox-btn" data-act="reset" type="button" aria-label={en ? 'Reset zoom' : '默认比例'} title={en ? 'Reset zoom (0)' : '默认比例 (0)'}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4"></path><path d="M21 9V5a2 2 0 0 0-2-2h-4"></path><path d="M3 15v4a2 2 0 0 0 2 2h4"></path><path d="M21 15v4a2 2 0 0 1-2 2h-4"></path></svg>
     </button>
-    <button class="lightbox-btn lightbox-close" data-act="close" type="button" aria-label="关闭" title="关闭 (Esc)">
+    <button class="lightbox-btn lightbox-close" data-act="close" type="button" aria-label={en ? 'Close' : '关闭'} title={en ? 'Close (Esc)' : '关闭 (Esc)'}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
     </button>
   </div>
 
-  <p class="lightbox-caption" id="lb-caption"></p>
-</div>
+  <p class="lightbox-caption" id="lb-caption" aria-live="polite"></p>
+  <span class="lb-message" role="status" hidden>{en ? 'Image unavailable' : '图片加载失败'}</span>
+</dialog>
 
 <style>
   .lightbox {
@@ -55,12 +57,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.92);
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #141413;
     color: #fff;
     user-select: none;
   }
 
-  .lightbox[hidden] { display: none; }
+  .lightbox::backdrop { background: transparent }
+  .lightbox[hidden], .lightbox:not([open]) { display: none; }
 
   .lightbox-backdrop {
     position: absolute;
@@ -113,9 +124,10 @@
 
   .lightbox-counter,
   .lightbox-zoom {
-    font-size: 13px;
+    font: 500 13px/1.4 var(--nt-mono);
     font-variant-numeric: tabular-nums;
     color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
     min-width: 3.2em;
     text-align: center;
   }
@@ -126,16 +138,16 @@
     align-items: center;
     justify-content: center;
     border: none;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(46, 46, 45, .9);
     color: #fff;
-    border-radius: 8px;
+    border-radius: 50%;
     cursor: pointer;
     transition: background 0.15s ease, transform 0.15s ease;
   }
 
-  .lightbox-btn { width: 34px; height: 34px; }
+  .lightbox-btn { width: 40px; height: 40px; }
   .lightbox-btn:not([disabled]):hover,
-  .lightbox-nav:not([disabled]):hover { background: rgba(255, 255, 255, 0.26); }
+  .lightbox-nav:not([disabled]):hover { background: rgb(78, 78, 76); }
 
   /* 缩小到 50% / 放大到 800%、或已经在 100% 时，对应按钮置灰 */
   .lightbox-btn[disabled] { opacity: 0.3; cursor: default; }
@@ -149,14 +161,14 @@
     width: 46px;
     height: 46px;
     transform: translateY(-50%);
-    opacity: 0.65;
+    opacity: 1;
   }
 
   .lightbox-nav:not([disabled]):hover { opacity: 1; }
   .lightbox-prev { left: 16px; }
   .lightbox-next { right: 16px; }
 
-  .lightbox-nav[disabled] { opacity: 0.18; cursor: default; }
+  .lightbox-nav[disabled] { display: none; }
 
   .lightbox-caption {
     position: absolute;
@@ -170,15 +182,52 @@
     color: rgba(255, 255, 255, 0.85);
     background: linear-gradient(0deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
     pointer-events: none;
+    overflow-wrap: anywhere;
   }
 
   .lightbox-caption:empty { display: none; }
 
+  :global(.markdown-content img[data-lb-bound]:focus-visible), :global([data-angles] .view[role=button]:focus-visible) {
+    outline: 2px solid white;outline-offset: -4px;filter: drop-shadow(0 0 2px #16130d)
+  }
+  .lightbox button:focus-visible {outline: 2px solid #fff; outline-offset: 2px}
+  .lb-message {position: absolute; pointer-events: none}
+  .lightbox-stage[aria-busy=true]::after {
+    position: absolute;
+    content: '';
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid #ffffff40;
+    border-top-color: #fff;
+    border-radius: 50%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lightbox-stage[aria-busy=true]::after {animation: waiting .85s linear infinite}
+    @keyframes waiting {to {transform: rotate(1turn)}}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox-stage.is-animating .lightbox-img, .lightbox button {transition: none}
+  }
+  /* 竖屏把翻页移到图注两侧，产品轮廓和照片边缘保持完整。 */
   @media (max-width: 776px) {
-    .lightbox-nav { width: 38px; height: 38px; }
-    .lightbox-prev { left: 8px; }
-    .lightbox-next { right: 8px; }
-    .lightbox-bar { padding: 8px 10px; }
+    .lightbox-bar {padding: calc(8px + env(safe-area-inset-top)) 10px 8px; gap: 4px}
+    .lightbox-prev {left: 10px}
+    .lightbox-next {right: 10px}
+  }
+  @media (max-width: 776px) and (orientation: portrait) {
+    .lightbox-stage {inset: calc(56px + env(safe-area-inset-top)) 0 calc(76px + env(safe-area-inset-bottom))}
+    .lightbox-nav {top: auto;bottom: calc(15px + env(safe-area-inset-bottom));transform: none}
+    .lightbox-caption {
+      display: grid;place-items: center;
+      inset: auto 60px env(safe-area-inset-bottom);
+      height: 76px;padding: 4px 0;
+      overflow: auto;pointer-events: auto;
+      background: none;font-size: .83rem;line-height: 1.55;
+    }
+  }
+  @media (max-width: 320px) {
+    .lightbox-bar {gap: 1px;padding-inline: 6px}
+    .lightbox-counter, .lightbox-zoom {font-size: 12px}
   }
 </style>
 
@@ -234,7 +283,7 @@
     // 换页后正文图片列表已经不同，缓存作废
     imagesCache = null
 
-    const root = document.getElementById('momo-lightbox') as HTMLElement | null
+    const root = document.getElementById('momo-lightbox') as HTMLDialogElement | null
     if (!root || root.dataset.ready === '1') return
     root.dataset.ready = '1'
 
@@ -248,7 +297,11 @@
     const zoomInBtn = root.querySelector('[data-act="zoom-in"]') as HTMLButtonElement | null
     const resetBtn = root.querySelector('[data-act="reset"]') as HTMLButtonElement | null
 
+    const message = root.querySelector<HTMLElement>('.lb-message')!
+    const closeButton = root.querySelector<HTMLButtonElement>('.lightbox-close')!
     let items: LbItem[] = []
+    let angles: HTMLButtonElement[] = []
+    let requestedIndex = 0
     let index = 0
     let scale = baseScale()
     let x = 0
@@ -307,7 +360,7 @@
     }
 
     function render(animate = false) {
-      stage.classList.toggle('is-animating', animate)
+      stage.classList.toggle('is-animating', animate && !reducedMotion())
       // 只有比基准比例更大时才有可平移的内容，缩小状态下光标保持默认（grab 用于左右滑动切换）
       stage.classList.toggle('is-zoomed', scale > baseScale() + SCALE_EPSILON)
       img.style.transform = transformOf()
@@ -386,7 +439,7 @@
     }
 
     function waitForImage() {
-      if (img.complete && img.naturalWidth) return Promise.resolve()
+      if (img.complete) return Promise.resolve()
       return new Promise<void>((resolve) => {
         const done = () => {
           img.removeEventListener('load', done)
@@ -398,8 +451,15 @@
       })
     }
 
+    function loaded() {
+      stage.removeAttribute('aria-busy')
+      message.hidden = img.naturalWidth > 0
+      img.style.visibility = message.hidden ? '' : 'hidden'
+    }
+
     function preloadNeighbours() {
-      for (const offset of [1, -1]) {
+      if (items.length < 2) return
+      for (const offset of (items.length === 2 ? [1] : [1, -1])) {
         const neighbour = items[(index + offset + items.length) % items.length]
         if (neighbour && neighbour.src !== img.getAttribute('src')) {
           const preload = new Image()
@@ -415,6 +475,8 @@
       // 新图先按住不显示，等飞入 / 淡入动画来驱动 opacity：
       // 否则图片还没解码完时它会以不透明状态短暂出现在最终位置（切图时会闪一下）
       img.style.opacity = '0'
+      stage.setAttribute('aria-busy', 'true')
+      message.hidden = true
       img.src = item.src
       img.alt = item.alt
       counter.textContent = `${index + 1} / ${items.length}`
@@ -423,29 +485,35 @@
     }
 
     // 打开：从缩略图平滑放大到全屏
-    async function openAt(position: number, source: HTMLImageElement) {
-      items = contentImages().map(itemOf)
+    async function openAt(position: number, source: HTMLImageElement, views: HTMLButtonElement[] = []) {
+      if (open) return
+      angles = views
+      items = angles.length ? angles.map(button => ({
+        src: button.dataset.src!, alt: button.dataset.alt!, caption: button.textContent!.trim(),
+      })) : contentImages().map(itemOf)
       if (!items.length) return
       sourceImage = source
-      lastFocus = document.activeElement as HTMLElement | null
+      lastFocus = angles.length ? source.closest<HTMLElement>('.view') : source
       open = true
       const seq = ++transitionSeq
 
       const thumbRect = source.getBoundingClientRect()
       index = clamp(position, 0, items.length - 1)
+      requestedIndex = index
       applyImage(items[index])
       root.hidden = false
-      root.setAttribute('aria-hidden', 'false')
+      root.showModal()
       root.style.opacity = ''
       lockScroll()
       syncNav()
+      closeButton.focus({ preventScroll: true })
       preloadNeighbours()
 
       cancelAnimations([img, root, bar, caption])
       await waitForImage()
       if (!open || seq !== transitionSeq) return
+      loaded()
       playOpenAnimation(thumbRect)
-      ;(root.querySelector('.lightbox-close') as HTMLElement)?.focus()
     }
 
     function playOpenAnimation(thumbRect: DOMRect | null) {
@@ -503,8 +571,10 @@
         // 关闭动画期间又被重新打开（动画被取消也会让 finished 结束），此时不要隐藏
         if (seq !== transitionSeq) return
         // 先隐藏再取消动画：取消 fill 效果时页面已完成隐藏，不会出现回弹闪烁
+        root.close()
         root.hidden = true
-        root.setAttribute('aria-hidden', 'true')
+        const selected = angles[index]
+        if (selected?.isConnected && selected.getAttribute('aria-pressed') !== 'true' && img.naturalWidth) selected.click()
         root.style.opacity = ''
         img.removeAttribute('src')
         animations.forEach((animation) => animation.cancel())
@@ -545,7 +615,8 @@
     async function go(delta: number) {
       if (items.length < 2) return
       const seq = ++transitionSeq
-      const next = (index + delta + items.length) % items.length
+      const next = (requestedIndex + delta + items.length) % items.length
+      requestedIndex = next
       const reduced = reducedMotion()
       // 注意：这里不能先把 scale / x / y 复位成基准比例，
       // 否则下面第一帧 transformOf() 会变成「默认比例」，画面会先从当前缩放突跳一下再开始切换。
@@ -570,6 +641,7 @@
       applyImage(items[index])
       await waitForImage()
       if (seq !== transitionSeq || !open) return
+      loaded()
       preloadNeighbours()
       img.style.opacity = ''
 
@@ -591,18 +663,43 @@
       })
     }
 
-    // ---- 打开：点击正文图片 ----
-    function bindImages() {
-      contentImages().forEach((image, position) => {
-        if (image.dataset.lbBound === '1') return
-        image.dataset.lbBound = '1'
-        image.style.cursor = 'zoom-in'
-        image.addEventListener('click', (event) => {
-          event.preventDefault()
-          openAt(position, image)
-        })
+    // 不给链接内的图片增加第二个交互入口。焦点回到实际触发元素。
+    function launcher(element: HTMLElement, activate: () => void) {
+      element.tabIndex = 0
+      element.setAttribute('role', 'button')
+      element.setAttribute('aria-haspopup', 'dialog')
+      element.setAttribute('aria-controls', root.id)
+      element.style.cursor = 'zoom-in'
+      element.addEventListener('click', activate)
+      element.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        if (!event.repeat) activate()
       })
     }
+
+    function bindImages() {
+      const label = document.documentElement.lang === 'en' ? 'View image' : '查看大图'
+      contentImages().forEach((image, position) => {
+        image.dataset.lbBound = '1'
+        image.setAttribute('aria-label', label + ' · ' + (image.alt || position + 1))
+        launcher(image, () => openAt(position, image))
+      })
+      const frame = document.querySelector<HTMLElement>('[data-angles] div.view')
+      if (!frame) return
+      const views = Array.from(frame.closest('figure')!.querySelectorAll<HTMLButtonElement>('.angles button'))
+      if (!views.length) return
+      frame.setAttribute('aria-label', label + ' · ' + views[0].parentElement!.getAttribute('aria-label'))
+      launcher(frame, () => {
+        const source = frame.querySelector<HTMLImageElement>('img:last-of-type')
+        if (source) openAt(views.findIndex(button => button.getAttribute('aria-pressed') === 'true'), source, views)
+      })
+    }
+
+    root.addEventListener('cancel', event => {
+      event.preventDefault()
+      close()
+    })
 
     // ---- 工具栏按钮 ----
     root.querySelectorAll('[data-act]').forEach((el) => {
@@ -648,6 +745,8 @@
         stage.setPointerCapture(event.pointerId)
         if (scale > baseScale() + SCALE_EPSILON) stage.classList.add('is-dragging')
       } else if (pointers.size === 2) {
+        dragging = false
+        moved = true
         const [a, b] = [...pointers.values()]
         pinchStart = Math.hypot(a.x - b.x, a.y - b.y)
         pinchScale = scale
@@ -680,14 +779,14 @@
     })
 
     const endPointer = (event: PointerEvent) => {
-      const pointer = pointers.get(event.pointerId)
-      pointers.delete(event.pointerId)
+      if (!pointers.delete(event.pointerId)) return
+      if (event.type === 'pointercancel') moved = true
       if (pointers.size < 2) pinchStart = 0
       if (pointers.size > 0) return
 
       stage.classList.remove('is-dragging')
       // 没有放大（基准比例或更小）时，左右滑动用来切换上/下一张
-      if (dragging && scale <= baseScale() + SCALE_EPSILON) {
+      if (event.type === 'pointerup' && dragging && scale <= baseScale() + SCALE_EPSILON) {
         const dx = event.clientX - startX
         const dy = event.clientY - startY
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1)
@@ -738,8 +837,15 @@
 
     // ---- 键盘 ----
     const onKey = (event: KeyboardEvent) => {
-      if (!open) return
+      if (!open || event.ctrlKey || event.metaKey || event.altKey) return
       switch (event.key) {
+        case 'Tab': {
+          const controls = Array.from(root.querySelectorAll<HTMLButtonElement>('button:enabled'))
+          const current = controls.indexOf(document.activeElement as HTMLButtonElement)
+          const step = event.shiftKey ? -1 : 1
+          controls[(current + step + controls.length) % controls.length]?.focus({preventScroll: true})
+          break
+        }
         case 'Escape': close(); break
         case 'ArrowLeft': go(-1); break
         case 'ArrowRight': go(1); break
@@ -767,7 +873,12 @@
       document.removeEventListener('keydown', onKey)
       // resize 必须一起解绑：换页后是全新的 DOM，旧闭包会一直留在 window 上
       window.removeEventListener('resize', onResize)
-      if (open) close()
+      if (open) {
+        sourceImage = null
+        lastFocus = null
+        angles = []
+        close()
+      }
       // 页面切换时不再等待关闭动画，立即还原滚动锁定
       restoreScroll()
     }

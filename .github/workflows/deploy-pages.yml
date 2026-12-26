@@ -56,6 +56,9 @@ jobs:
             exit 1
           fi
 
+      - name: 离线检查站内链接、媒体与索引
+        run: pnpm audit:site
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true # 首次运行自动开启 Pages（无需手动去设置里点）

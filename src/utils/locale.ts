@@ -18,11 +18,29 @@ export const LOCALES: string[] = locales.map((locale) =>
 /** 默认语言（无前缀的那一个） */
 export const DEFAULT_LOCALE: string = i18n?.defaultLocale || LOCALES[0] || 'zh-cn';
 
+function withoutBase(pathname: string): string {
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
+  if (pathname === base) return '/'
+  return base && pathname.startsWith(base + '/') ? pathname.slice(base.length) : pathname
+}
+
+/** 部署前缀和语言前缀各去掉一次，供服务端链接、SEO 和客户端换页共用。 */
+export function stripLocale(pathname: string): string {
+  const path = withoutBase(pathname).replace(/index\.html$/i, '')
+  const segments = path.replace(/^\/+/, '').split('/')
+  const first = segments[0]
+  if (LOCALES.includes(first) && (first !== DEFAULT_LOCALE || i18n?.routing?.prefixDefaultLocale)) {
+    segments.shift()
+  }
+  return '/' + segments.join('/')
+}
+
 /**
  * 从地址推导当前语言。
  * 只看带前缀的语言：`/en` 与 `/en/...` 命中 en，其余一律算默认语言。
  */
 export function currentLangFromUrl(pathname: string = window.location.pathname): string {
+  pathname = withoutBase(pathname)
   const hit = LOCALES.filter((code) => code !== DEFAULT_LOCALE).find(
     (code) => pathname === `/${code}` || pathname.startsWith(`/${code}/`),
   );

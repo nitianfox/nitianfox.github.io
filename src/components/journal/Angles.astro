@@ -20,6 +20,9 @@ const Frame = detail ? 'div' : 'a'
   <Frame class="view" href={detail ? undefined : getRelativeLocaleUrl(lang, '/blog/works/'+id+'/')}>
     <img src={views[0].src} alt={title+' · '+views[0].label} width="1200" height="675"
       decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}/>
+    {detail && <svg class="expand" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+      <path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5" stroke="currentColor" stroke-width="1.8" fill="none" />
+    </svg>}
   </Frame>
   <div class="angles" role="group" aria-label={title} data-wait>
     {views.map(({src,label},i)=><button type="button" data-src={src} aria-pressed={i===0} data-alt={title+' · '+label}>{label}</button>)}
@@ -49,6 +52,13 @@ const Frame = detail ? 'div' : 'a'
   figcaption {margin-top:1.2rem;color:var(--text-color-70);font:400 .95rem/1.9 var(--ui-font)}
   figcaption strong {display:block;font-size:1.08rem;color:var(--text-color);margin-bottom:.25rem}
   .view {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:.4rem;background:var(--button-hover-color)}
+  .expand {display:none}
+  .view[role=button] .expand {
+    position: absolute;right: .65rem;bottom: .65rem;
+    padding: .4rem;display: block;z-index: 1;
+    border-radius: 50%;color: white;background: #141413bf;
+    pointer-events: none
+  }
   .view :global(img) {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--button-hover-color)}
   /* 初始 HTML 预留按钮行，组件脚本就绪前不可操作。 */
   .angles[data-wait] {visibility:hidden}
