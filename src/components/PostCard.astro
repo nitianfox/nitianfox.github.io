@@ -1,4 +1,5 @@
 ---
+import { categoryPath, categoryLabel, categoryKey } from "@utils/categories"
 import "@styles/global.css"
 import ImageModule from "./misc/ImageModule.astro";
 
@@ -85,7 +86,7 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
             </p>
             <p class="flex items-center whitespace-nowrap">
                 <Icon name="fa6-solid:hashtag" class="mr-1"></Icon> 
-                <a href={getRelativeLocaleUrl(currentLang, `/archives/?category=${entry.data.category}`)} class="category-tag">{entry.data.category || t("pagecard.uncategorized")}</a>
+                <a href={getRelativeLocaleUrl(currentLang, categoryPath(entry.data.category))} class="category-tag">{categoryLabel(categoryKey(entry.data.category), currentLang)}</a>
             </p>
         </div>
     </div>

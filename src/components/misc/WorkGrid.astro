@@ -92,7 +92,8 @@ const Heading = sortable ? 'h4' : 'h3'
         color: var(--bg-color);
         border-radius: .3rem;
     }
-    .copy { display: flex; flex: 1; flex-direction: column; padding-top: .9rem; }
+    .copy { font-family: var(--ui-font); display: flex; flex: 1; flex-direction: column; padding-top: .9rem; }
+    .copy :is(h3, h4) { font-weight: 600; text-wrap: pretty; }
     .copy p, .specs { font: 400 .875rem/1.6 var(--ui-font); color: var(--text-color-70); }
     .copy p { margin-top: .35rem; }
     .specs {

@@ -12,6 +12,7 @@ const translation: Translation = {
     },
     cover: i18nConfig.translations["en"].Cover,
     toc: "Contents",
+    allCategories: "All",
     category: "Category",
     pageNavigation: {
         previous: "Prev",

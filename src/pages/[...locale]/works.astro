@@ -8,6 +8,7 @@ import BoardGrid from '@components/misc/BoardGrid.astro'
 import { siteConfig } from '@/config'
 import i18nit from '@i18n/translation'
 import { i18n } from "astro:config/client";
+import { categoryLabel } from '@utils/categories'
 import portfolio from '@/data/portfolio.json'
 
 export async function getStaticPaths() {
@@ -20,10 +21,7 @@ const t = i18nit(currentLang);
 const pageTitle = t("header.works") + " - " + siteConfig.title;
 const pageDescription = `${t("cover.title.works")} - ${t("cover.subTitle.works")}`;
 const en = currentLang === 'en';
-const titles: Record<string, string> = {
-    '展板': 'Boards', '动画': 'Animation', '建模渲染': '3D & rendering', '平面': 'Graphics',
-};
-const categoryTitle = (name: string) => en ? titles[name] ?? name : name;
+const categoryTitle = (name: string) => categoryLabel(name, currentLang);
 const total = portfolio.total;
 const defaultSort = portfolio.defaultSort ?? 'weight';
 
@@ -97,7 +95,7 @@ const categories = portfolio.categories.map((cat) => ({
             );
         })}
 
-        <p class="text-center text-sm text-[var(--text-color-70)] mb-10">
+        <p class="work-total text-center text-sm text-[var(--text-color-70)] mb-10">
             {en ? `${total} works · Select a project for details` : `共 ${total} 件作品 · 点卡片看详情`}
         </p>
     </div>
@@ -147,6 +145,7 @@ const categories = portfolio.categories.map((cat) => ({
 </MainPageLayout>
 
 <style>
+    .work-total, #all h2 span, h3 span { font-family: var(--ui-font); }
     .work-nav {
         display: flex;
         justify-content: center;

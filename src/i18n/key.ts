@@ -24,6 +24,7 @@ export interface Translation {
         };
     };
     toc:string;
+    allCategories: string;
     category: string;
     pageNavigation: {
         previous: string;

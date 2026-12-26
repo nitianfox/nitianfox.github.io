@@ -9,16 +9,15 @@ import MusicPlayer from '@components/MusicPlayer.astro'
 import { i18n } from "astro:config/client";
 import i18nit from '@i18n/translation'
 import { getRelativeLocaleUrl } from '@utils/urlUtils';
-import { getBlogEntrySort } from '@utils/contentUtils';
+import { getBlogCategories } from '@utils/contentUtils';
+import { categoryLabel, categoryPath } from '@utils/categories';
 
 const currentLang = Astro.currentLocale || i18n!.defaultLocale;
 const t = i18nit(currentLang);
 const showLanguageSwitcher = (i18n?.locales?.length ?? 0) > 1;
 
 // 收集所有文章分类（含未分类），按名称排序，用于移动端侧边栏
-const blogPosts = await getBlogEntrySort(currentLang);
-const categories = [...new Set(blogPosts.map(post => post.data.category || 'undefined'))].sort();
-
+const categories = await getBlogCategories(currentLang);
 
 // 获取当前页面在不同语言下的路径
 const getLocalePath = (path: string, targetLocale: string) => {
@@ -235,17 +234,17 @@ if (profileConfig.indexPage) {
             <div id="mobile-category-list" data-archives={archivesPage} class="overflow-hidden transition-[max-height] duration-300 ease-in-out" style="max-height: 0px">
                 <ul class="flex flex-wrap gap-2 px-3 pt-3 pb-1">
                     {categories.map(cat => {
-                        const value = cat === 'undefined' ? 'undefined' : cat;
+                        const labels = Object.fromEntries(localeCodes.map(code => [code, categoryLabel(cat, code)]));
                         return (
                         <li>
                             <a
-                                data-category={value}
+                                data-category={cat}
                                 aria-current="false"
-                                href={getRelativeLocaleUrl(currentLang, `/archives/?category=${encodeURIComponent(value)}`)}
-                                data-i18n-labels={value === 'undefined' ? JSON.stringify(i18nLabels("pagecard.uncategorized")) : undefined}
+                                href={getRelativeLocaleUrl(currentLang, categoryPath(cat))}
+                                data-i18n-labels={JSON.stringify(labels)}
                                 class="inline-flex items-center px-3 py-1.5 text-sm rounded-md border border-[var(--button-border-color)] text-[var(--text-color)] transition duration-200 hover:border-[var(--link-color)] hover:bg-[var(--button-hover-color)] active:bg-[var(--button-hover-color)] active:text-[var(--link-color)] active:scale-95"
                             >
-                                <span data-i18n-text>{cat === 'undefined' ? t("pagecard.uncategorized") : cat}</span>
+                                <span data-i18n-text>{categoryLabel(cat, currentLang)}</span>
                             </a>
                         </li>
                         );
@@ -403,6 +402,7 @@ if (profileConfig.indexPage) {
 
 <script>
 import { registerPageInit } from '@utils/pageInit';
+import { categoryKey } from '@utils/categories';
 import { lockPageScroll, unlockPageScroll } from '@utils/scrollLock';
 import { currentLangFromUrl, DEFAULT_LOCALE, LOCALES, syncDocumentLang } from '@utils/locale';
 import { getRelativeLocaleUrl } from '@utils/urlUtils';
@@ -565,7 +565,7 @@ registerPageInit(initCategoryAccordion);
 /**
  * 移动端侧边栏的分类筛选（与归档页的地址参数保持同步）。
  * - 一次只筛一个分类：点 B 就从 A 切到 B，而不是把分类追加进地址；
- * - 归档页桌面端是多选（?category=A,B），此时点其中任意一个会收窄成只筛它；
+ * - 归档页支持多选（?category=A,B），此时点其中任意一个会收窄成只筛它；
  * - 唯一选中的分类再点一次 = 取消筛选、回到全部文章（链接指向不带参数的归档页）。
  * 静态构建时拿不到查询参数，所以选中态只能在这里按 location.search 重算。
  */
@@ -579,7 +579,7 @@ function syncMobileCategoryFilter() {
   list.dataset.archives = archives;
   const selected = (new URLSearchParams(window.location.search).get('category') ?? '')
     .split(',')
-    .filter(Boolean);
+    .filter(Boolean).map(categoryKey);
 
   list.querySelectorAll('a[data-category]').forEach((chip) => {
     const value = chip.dataset.category ?? '';
@@ -594,21 +594,12 @@ function syncMobileCategoryFilter() {
   });
 }
 
-function initMobileCategoryFilter() {
-  // 侧边栏在容器外不会重建，挂在 window 上的监听仍要先解绑，避免成倍累积
-  window.__momoMobileCategory?.cleanup?.();
-
-  const onResize = () => syncMobileCategoryFilter();
-  window.addEventListener('resize', onResize);
-  window.__momoMobileCategory = {
-    cleanup() {
-      window.removeEventListener('resize', onResize);
-    },
-  };
-
+// 顶栏在换页时保留。监听归档的实际变更，避免每次调整视口都重写链接。
+registerPageInit(syncMobileCategoryFilter);
+document.addEventListener('ntfox:category-change', () => {
   syncMobileCategoryFilter();
-}
-registerPageInit(initMobileCategoryFilter);
+  syncLanguageLinks();
+});
 
 /** 去掉语言前缀，得到与语言无关的路径（/en/friends/ -> /friends/） */
 function withoutLocalePrefix(pathname) {
@@ -727,6 +718,28 @@ function initNavIndicator() {
 
 registerPageInit(initNavIndicator);
 
+function syncLanguageLinks() {
+  const pathname = location.pathname;
+  const currentLang = currentLangFromUrl(pathname);
+  // 切换语言时仅保留归档的分类条件。
+  const menu = document.getElementById('language-menu');
+  if (menu) {
+    const basePath = document.querySelector('meta[name=robots]')?.content.startsWith('noindex') ? '/' : withoutLocalePrefix(pathname);
+    const category = new URLSearchParams(location.search).get('category');
+    const query = category && normalizePath(basePath) === '/archives'
+      ? '?category=' + encodeURIComponent(category) : '';
+    menu.querySelectorAll('.lang-option').forEach((link) => {
+      const lang = link.dataset.lang;
+      const href = getRelativeLocaleUrl(lang, basePath);
+      link.setAttribute('href', href + query);
+      const isActive = lang === currentLang;
+      link.classList.toggle('bg-[var(--button-hover-color)]', isActive);
+      link.classList.toggle('hover:bg-[var(--button-hover-color)]', !isActive);
+      link.querySelector('.lang-dot')?.classList.toggle('hidden', !isActive);
+    });
+  }
+}
+
 /**
  * 顶栏在 swup 的替换容器之外 —— 换页与换语言都不会重建它的 DOM，
  * 所以凡是「跟着当前地址变」的东西都要在这里按地址重算：
@@ -742,19 +755,7 @@ function syncPersistedHeader() {
   // <html lang> 与地址不一致时以地址为准（swup 的 head 插件是「顺带」同步，不是真源）
   syncDocumentLang();
 
-  // 1. 语言菜单：每个选项指向当前页面对应的语言版本，并高亮当前语言
-  const menu = document.getElementById('language-menu');
-  if (menu) {
-    const basePath = document.querySelector('meta[name=robots]')?.content.startsWith('noindex') ? '/' : withoutLocalePrefix(pathname);
-    menu.querySelectorAll('.lang-option').forEach((link) => {
-      const lang = link.dataset.lang;
-      link.setAttribute('href', getRelativeLocaleUrl(lang, basePath));
-      const isActive = lang === currentLang;
-      link.classList.toggle('bg-[var(--button-hover-color)]', isActive);
-      link.classList.toggle('hover:bg-[var(--button-hover-color)]', !isActive);
-      link.querySelector('.lang-dot')?.classList.toggle('hidden', !isActive);
-    });
-  }
+  syncLanguageLinks();
 
   // 2. logo 指向当前语言的首页
   document

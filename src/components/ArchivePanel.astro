@@ -1,0 +1,190 @@
+---
+import type { BlogEntryWithLocaleStatus } from '@utils/contentUtils'
+import { categoryKey, categoryLabel } from '@utils/categories'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
+import i18nit from '@i18n/translation'
+import { i18n } from 'astro:config/client'
+
+interface Props {
+    posts: BlogEntryWithLocaleStatus[]
+    lang: string
+}
+
+const { posts, lang } = Astro.props
+const t = i18nit(lang)
+const years = new Map<string, BlogEntryWithLocaleStatus[]>()
+const counts = new Map<string, number>()
+for (const post of posts) {
+    const year = post.data.pubDate.toISOString().slice(0, 4)
+    if (!years.has(year)) years.set(year, [])
+    years.get(year)!.push(post)
+    const key = categoryKey(post.data.category)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+}
+const categories = [...counts.keys()].sort()
+const summary = (count: number | string) => t('cover.subTitle.archive', { count })
+---
+
+<div class="archives" id="archives">
+    <div class="page-heading">
+        <h1 class="font-bold">{t('header.archive')}</h1>
+        <p role="status" aria-atomic="true" data-summary={summary('{count}')}>{summary(posts.length)}</p>
+    </div>
+    <div id="category-sidebar" role="group" aria-label={t('category')} hidden>
+        <button type="button" data-filter="" aria-pressed="true">{t('allCategories')} <span>{posts.length}</span></button>
+        {categories.map(key => (
+            <button type="button" data-filter={key} aria-pressed="false">
+                {categoryLabel(key, lang)} <span>{counts.get(key)}</span>
+            </button>
+        ))}
+    </div>
+    <div id="archive-content">
+        {[...years].map(([year, entries]) => (
+            <section>
+                <h2>{year} <span>{entries.length}</span></h2>
+                {entries.map(({ id, data, isFallback }) => {
+                    const date = data.pubDate.toISOString().slice(0, 10)
+                    const key = categoryKey(data.category)
+                    return (
+                        <a data-key={key} href={getRelativeLocaleUrl(lang, `/blog/${id}/`)}>
+                            <time datetime={date}>{date.slice(5).replace('-', ' / ')}</time>
+                            <span lang={isFallback ? i18n!.defaultLocale : undefined}>
+                                {data.title}
+                                {isFallback && <small>{i18n!.defaultLocale}</small>}
+                            </span>
+                            <span class="topic">{categoryLabel(key, lang)}</span>
+                        </a>
+                    )
+                })}
+            </section>
+        ))}
+    </div>
+</div>
+
+<!-- 与列表一起交付。只在当前容器绑定事件，首屏和 swup 换页均不等外部脚本。
+     即使脚本被禁用，全部文章链接仍可使用。 -->
+<script is:inline>
+(() => {
+    const root = document.getElementById('archives')
+    if (!root) return
+    const filters = root.querySelector('#category-sidebar')
+    const buttons = [...filters.querySelectorAll('button')]
+    const status = root.querySelector('[data-summary]')
+    const groups = root.querySelectorAll('section')
+    const known = new Set(buttons.map(b => b.dataset.filter))
+    const requested = new URLSearchParams(location.search).get('category') || ''
+    const selected = new Set(requested.split(',').map(key => key === 'Site' ? '建站' : key)
+        .filter(key => key && known.has(key)))
+
+    function render() {
+        let total = 0
+        for (const button of buttons) {
+            const key = button.dataset.filter
+            button.setAttribute('aria-pressed', String(key ? selected.has(key) : !selected.size))
+        }
+        for (const group of groups) {
+            let count = 0
+            for (const row of group.querySelectorAll('a')) {
+                row.hidden = selected.size > 0 && !selected.has(row.dataset.key)
+                if (!row.hidden) count++
+            }
+            group.hidden = !count
+            group.querySelector('h2 span').textContent = count
+            total += count
+        }
+        status.textContent = status.dataset.summary.replace('{count}', total)
+    }
+
+    filters.onclick = event => {
+        const button = event.target.closest('button')
+        if (!button) return
+        const key = button.dataset.filter
+        if (!key) selected.clear()
+        else if (!selected.delete(key)) selected.add(key)
+        const url = new URL(location.href)
+        if (selected.size) url.searchParams.set('category', [...selected].join(','))
+        else url.searchParams.delete('category')
+        history.replaceState({ ...history.state, url: url.pathname + url.search }, '', url)
+        render()
+        document.dispatchEvent(new Event('ntfox:category-change'))
+    }
+    render()
+    filters.hidden = false
+})()
+</script>
+
+<style is:global>
+    .archives { max-width: var(--page-width); margin: 0 auto 4rem; }
+    #category-sidebar[hidden], #archive-content [hidden] { display: none; }
+    .archives .page-heading p { color: var(--text-color-70); }
+    #category-sidebar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .4rem;
+    }
+    #category-sidebar button {
+        min-height: 2.5rem;
+        padding: .5rem .75rem;
+        border: 1px solid var(--button-border-color);
+        border-radius: .45rem;
+        color: var(--text-color-70);
+        font: 500 .875rem/1.4 var(--ui-font);
+        cursor: pointer;
+    }
+    #category-sidebar button:hover { border-color: var(--link-color); }
+    #category-sidebar button[aria-pressed="true"] {
+        color: var(--bg-color);
+        background: var(--link-color);
+        border-color: var(--link-color);
+    }
+    #category-sidebar span, #archive-content h2 span {
+        margin-left: .25rem;
+        font: 400 .8rem var(--ui-font);
+        font-variant-numeric: tabular-nums;
+    }
+    #archive-content h2 {
+        display: flex;
+        align-items: baseline;
+        gap: .45rem;
+        margin: 2.25rem 0 .4rem;
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: var(--link-color);
+    }
+    #archive-content h2::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--button-border-color);
+        align-self: center;
+        margin-left: .5rem;
+    }
+    #archive-content a {
+        display: grid;
+        grid-template-columns: 5rem minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: .9rem;
+        padding: .8rem .45rem;
+        font: 400 1rem/1.55 var(--ui-font);
+        overflow-wrap: anywhere;
+        border-radius: .35rem;
+    }
+    #archive-content a:is(:hover, :focus-visible) {
+        color: var(--link-color);
+        background: var(--button-hover-color);
+    }
+    #archive-content :is(time, .topic, small, h2 span) {
+        font-size: .82rem;
+        color: var(--text-color-70);
+        font-variant-numeric: tabular-nums;
+    }
+    #archive-content small { margin-left: .45rem; font-size: .72rem; }
+    @media (width < 40rem) {
+        #category-sidebar { gap: .35rem; }
+        #category-sidebar button { padding-inline: .55rem; }
+        #archive-content h2 { margin-top: 1.65rem; }
+        #archive-content a { grid-template-columns: 3.8rem minmax(0, 1fr); gap: .5rem; padding-inline: 0; }
+        #archive-content .topic { display: none; }
+    }
+</style>

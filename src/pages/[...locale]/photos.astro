@@ -1,15 +1,12 @@
 ---
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { getImage } from 'astro:assets'
-import { contentImages } from '@utils/contentImages'
+import { photoPreview } from '@utils/photoPreview'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
 import Cover from '@components/Cover.astro'
 import FabMenu from '@components/control/FabMenu.astro'
 import { siteConfig } from '@/config'
 import i18nit from '@i18n/translation'
 import { i18n } from 'astro:config/client'
-import { baseUrl, getRelativeLocaleUrl } from '@utils/urlUtils'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
 import photos from '@/data/photos.json'
 
 export async function getStaticPaths() {
@@ -23,16 +20,15 @@ const groups = photos.groups
 const total = groups.reduce((n, g) => n + g.images.length, 0)
 const summary = en ? `${total} photos · ${groups.length} series` : `${total} 张 · ${groups.length} 组`
 
-// 仅当公开副本与文章配图逐字节相同，才复用文章的 WebP。单独换图仍以清单为准。
-async function preview(src: string) {
-    const key = src.replace(/^\/photos\//, '/src/content/blog/')
-    const image = contentImages[key]
-    const original = baseUrl(src)
-    if (!image) return { src: original }
-    const [published, article] = await Promise.all([readFile(join('public', src)), readFile(image.fsPath)])
-    if (!published.equals(article)) return { src: original }
-    const optimized = await getImage({ src: image, format: 'webp', width: 800 })
-    return { src: optimized.src, width: optimized.attributes.width, height: optimized.attributes.height }
+// 横竖混排时按图片宽高比分配行宽。奇数张的最后三张同行，单图独立居中。
+function rows(images: typeof groups[number]['images']) {
+    const result = []
+    for (let i = 0; i < images.length;) {
+        const count = images.length - i === 3 ? 3 : 2
+        result.push(images.slice(i, i + count))
+        i += count
+    }
+    return result
 }
 ---
 
@@ -43,19 +39,24 @@ async function preview(src: string) {
             <section class="mb-14">
                 <div class="flex items-baseline justify-between gap-4 mb-4 border-b border-[var(--button-border-color)] pb-2">
                     <h2 class="text-xl font-bold">{g.title}</h2>
-                    <time class="text-sm text-[var(--text-color-70)]" datetime={g.date}>{g.date} · {g.images.length} {en ? (g.images.length === 1 ? 'photo' : 'photos') : '张'}</time>
+                    <time class="photo-date" datetime={g.date}>{g.date} · {g.images.length} {en ? (g.images.length === 1 ? 'photo' : 'photos') : '张'}</time>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {g.images.map(async (im, imageIndex) => (
-                        <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}
-                           class="block overflow-hidden rounded-lg bg-[var(--button-hover-color)]">
-                            <img {...await preview(im.src)} alt={im.caption} decoding="async"
-                                loading={groupIndex === 0 && imageIndex === 0 ? 'eager' : 'lazy'}
-                                fetchpriority={groupIndex === 0 && imageIndex === 0 ? 'high' : 'auto'}
-                                class="w-full h-auto sm:aspect-[4/3] sm:object-cover motion-safe:transition motion-safe:duration-300 motion-safe:hover:scale-[1.02]" />
-                        </a>
-                    ))}
-                </div>
+                {rows(g.images).map((row, rowIndex) => (
+                    <div class="photo-row">
+                        {row.map(async (im, imageIndex) => {
+                            const preview = await photoPreview(im.src)
+                            const ratio = preview.width && preview.height ? preview.width / preview.height : 1
+                            const first = groupIndex === 0 && rowIndex === 0 && imageIndex === 0
+                            return (
+                                <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}
+                                    style={{ '--ratio': ratio }}>
+                                    <img {...preview} alt={im.caption} decoding="async"
+                                        loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : 'auto'} />
+                                </a>
+                            )
+                        })}
+                    </div>
+                ))}
             </section>
         ))}
     </div>
@@ -63,3 +64,22 @@ async function preview(src: string) {
         <FabMenu showBackBottom={true} />
     </div>
 </MainPageLayout>
+
+<style>
+    .photo-date {
+        color: var(--text-color-70);
+        font: 400 .84rem/1.6 var(--ui-font);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .photo-row { display: flex; gap: 1rem; align-items: center; }
+    .photo-row + .photo-row { margin-top: 1rem; }
+    .photo-row a { flex: var(--ratio) 1 0; min-width: 0; border-radius: .5rem; }
+    .photo-row img { width: 100%; height: auto; border-radius: inherit; }
+    .photo-row a:only-child { max-width: min(800px, calc(40rem * var(--ratio))); margin: auto; }
+    .photo-row a:is(:hover, :focus-visible) { outline: 2px solid var(--link-color); outline-offset: 3px; }
+    @media (width < 40rem) {
+        .photo-row { display: grid; }
+        .photo-row a:only-child { width: 100%; }
+    }
+</style>

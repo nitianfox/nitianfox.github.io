@@ -10,7 +10,7 @@ interface Props {
 const { lang } = Astro.props
 ---
 
-<div class="mb-10">
+<div class="mb-10 [font-family:var(--ui-font)]">
     <h4 class="text-lg font-semibold text-[var(--text-color)] mb-2">{lang === 'en' ? 'Final boards' : '各项目的最终展板'}</h4>
     <p class="text-sm text-[var(--text-color-70)] mb-5">{lang === 'en' ? 'Select a board to open the project.' : '点图进入对应作品。'}</p>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">

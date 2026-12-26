@@ -12,6 +12,7 @@ const translation: Translation = {
     },
     cover: i18nConfig.translations["zh-cn"].Cover,
     toc: "目录",
+    allCategories: "全部",
     category: "分类",
     pageNavigation: {
         previous: "上一页",

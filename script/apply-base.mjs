@@ -14,9 +14,12 @@ if (!fs.existsSync(DIST)) {
 }
 
 // 写一份构建体检文件（任何模式都写）：部署后访问 /build-info.json 就能知道这次构建拿到了什么环境变量
+// GitHub Pages 上未必设置 SITE_URL。记录实际生成的站点域名，避免把空值误判为构建错误。
+const firstLoc = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8').match(/<loc>([^<]+)<\/loc>/)?.[1];
+if (!firstLoc) throw new Error('sitemap.xml 缺少站点地址');
 const info = {
   builtAt: new Date().toISOString(),
-  siteUrl: process.env.SITE_URL || '',
+  siteUrl: new URL(firstLoc).origin,
   basePath: raw,
   baseApplied: base || '(根目录)',
   repo: process.env.GITHUB_REPOSITORY || (process.env.CF_PAGES ? '(Cloudflare Pages)' : '(本地构建)'),

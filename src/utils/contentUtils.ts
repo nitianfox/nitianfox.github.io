@@ -1,3 +1,4 @@
+import { categoryKey } from "./categories";
 import { getCollection, getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { i18n } from "astro:config/client";
@@ -84,4 +85,16 @@ export async function getSpec(
     let collection = await getEntry('spec', `${spec}/${lang}`)
     if(!collection) collection = await getEntry('spec', `${spec}/${defaultLanguage}`);
     return collection;
+}
+
+// 顶栏在每个静态页面都渲染，构建时只按语言收集一次。开发时实时读取。
+const categoryLists = new Map<string, Promise<string[]>>()
+export function getBlogCategories(lang: string) {
+    const cached = categoryLists.get(lang)
+    if (cached) return cached
+    const list = getBlogEntrySort(lang).then(posts =>
+        [...new Set(posts.map(post => categoryKey(post.data.category)))].sort()
+    )
+    if (import.meta.env.PROD) categoryLists.set(lang, list)
+    return list
 }
