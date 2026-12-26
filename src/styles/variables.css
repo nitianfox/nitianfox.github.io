@@ -71,3 +71,29 @@
     --selection-bg-color: #2f5f80;
     --selection-text-color: #ffffff;
   }
+/* 纸色决定色相，data-theme 独立控制明暗。暖纸沿用默认值。 */
+:root[data-tone=pine] {
+  --bg-color:#eef3e9; --text-color:#1d332e; --text-color-70:#435f55;
+  --link-color:#146247; --button-hover-color:#dfeadc; --button-border-color:#bccfc1;
+}
+:root[data-tone=tide] {
+  --bg-color:#edf5fa; --text-color:#132e45; --text-color-70:#405b71;
+  --link-color:#125b91; --button-hover-color:#dceaf5; --button-border-color:#bccfdf;
+}
+:root[data-tone=iris] {
+  --bg-color:#f5f0fb; --text-color:#30243e; --text-color-70:#635375;
+  --link-color:#79449b; --button-hover-color:#eae0f6; --button-border-color:#d2c2e1;
+}
+:root[data-theme=dark][data-tone=pine] {
+  --bg-color:#101f1c; --text-color:#e4f1e7; --text-color-70:#afc9bb; --surface:#182c26;
+  --link-color:#93dfb8; --button-hover-color:#213831; --button-border-color:#365348;
+}
+:root[data-theme=dark][data-tone=tide] {
+  --bg-color:#101d2b; --text-color:#e5eff8; --text-color-70:#b6cee2; --surface:#18283b;
+  --link-color:#87cdff; --button-hover-color:#21354a; --button-border-color:#364e68;
+}
+:root[data-theme=dark][data-tone=iris] {
+  --bg-color:#211a2d; --text-color:#f5edff; --text-color-70:#cfbfdc; --surface:#2b2339;
+  --link-color:#dfb6ff; --button-hover-color:#362943; --button-border-color:#534367;
+}
+:root[data-tone] { --selection-bg-color:var(--link-color); --selection-text-color:var(--bg-color) }

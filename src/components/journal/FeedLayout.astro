@@ -1,0 +1,47 @@
+---
+const { lang } = Astro.props
+const en = lang === 'en'
+---
+<div class="feed-heading">
+  <h2>{en ? 'All entries' : '全部文章'}</h2>
+  <div class="feed-views" role="group" aria-label={en ? 'Layout' : '文章布局'} hidden>
+    <button data-layout="grid" type="button" aria-label={en ? 'Grid' : '图文网格'}>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        {[2,11].map(x=>[2,11].map(y=><rect x={x} y={y} width="6.5" height="6.5" rx="1"/>))}
+      </svg>
+    </button>
+    <button data-layout="list" type="button" aria-label={en ? 'List' : '紧凑列表'}>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11"/>
+      </svg>
+    </button>
+  </div>
+</div>
+<script>
+  import { registerPageInit } from '@utils/pageInit'
+  registerPageInit(() => {
+    const views = document.querySelector<HTMLElement>('.feed-views')
+    if (!views || !views.hidden) return
+    const buttons = views.querySelectorAll<HTMLButtonElement>('button')
+    const root = document.documentElement
+    function sync() {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === (root.dataset.feed || 'grid'))))
+    }
+    views.hidden = false
+    sync()
+    buttons.forEach(b => b.onclick = () => {
+      root.dataset.feed = b.dataset.layout!
+      try { localStorage.setItem('ntfox-feed', b.dataset.layout!) } catch {}
+      sync()
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.getElementById('post-feed')?.animate?.({opacity:[.55,1],transform:['translateY(5px)','none']},220)
+    })
+  })
+</script>
+<style>
+  .feed-heading {scroll-margin-top:5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:3rem auto 1.4rem;border-top:1px solid var(--button-border-color);padding-top:1.4rem}
+  h2 {font:650 clamp(1.15rem,2.5vw,1.8rem)/1.25 var(--nt-mono)}
+  .feed-views:not([hidden]) {display:flex;gap:2px;padding:3px;border-radius:.6rem;background:var(--button-hover-color)}
+  button {cursor:pointer;border-radius:.4rem;width:38px;height:34px;display:grid;place-items:center;color:var(--text-color-70)}
+  button[aria-pressed=true] {background:var(--surface);color:var(--link-color);box-shadow:0 1px 4px #0001}
+</style>

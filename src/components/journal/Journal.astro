@@ -1,4 +1,5 @@
 ---
+import FeedLayout from './FeedLayout.astro'
 import Arrow from '@components/journal/Arrow.astro'
 import { photoPreview } from '@utils/photoPreview'
 import { getRelativeLocaleUrl } from '@utils/urlUtils'
@@ -57,7 +58,11 @@ const number = (n: number) => String(n).padStart(2,'0')
       </div>
     </div>
     <div class="story">
-      <div class="stamp"><span>{en?'Light journal':'光影手记'}</span><span class="ticks" aria-hidden="true">{frames.map((_,i)=><i class:list={{lit:!i}}/>)}</span><span><b>01</b> / {number(frames.length)}</span></div>
+      <div class="stamp"><span>{en?'Light journal':'光影手记'}</span><span class="ticks">{frames.map((frame,i)=>
+          <button type="button" disabled data-frame={i} aria-label={frame.title} aria-pressed={!i}>
+            <i class:list={{lit:!i}}/>
+          </button>
+        )}</span><span><b>01</b> / {number(frames.length)}</span></div>
       <div class="text" aria-live="polite" aria-atomic="true">
         <time datetime={first.date}>{first.date.replaceAll('-','.')}</time>
         <h1><span class="sr-only">NTFOX · {en?'Light journal':'光影手记'} / </span><a href={first.href}>{first.title}</a></h1>
@@ -89,7 +94,7 @@ const number = (n: number) => String(n).padStart(2,'0')
       </div>
     </div>
   </section>
-  <h2 class="feed-label">{en?'All entries':'全部文章'}</h2>
+  <FeedLayout lang={lang}/>
 </div>
 <script>
   import { registerPageInit } from '@utils/pageInit'
@@ -107,9 +112,13 @@ const number = (n: number) => String(n).padStart(2,'0')
     if (frames.length < 2) return
     root.querySelector<HTMLElement>('.pager')!.hidden = false
     let position = 0
-    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(button => {
+    const ticks = root.querySelectorAll<HTMLButtonElement>('[data-frame]')
+    root.querySelectorAll<HTMLButtonElement>('[data-step],[data-frame]').forEach(button => {
+      button.disabled = false
       button.onclick = () => {
-        position = (position + Number(button.dataset.step) + frames.length) % frames.length
+        position = button.dataset.frame !== undefined
+          ? Number(button.dataset.frame)
+          : (position + Number(button.dataset.step) + frames.length) % frames.length
         const n = position
         const f = frames[n]
         reveal(target, f.image, f.alt, button, () => {
@@ -124,10 +133,32 @@ const number = (n: number) => String(n).padStart(2,'0')
           root.querySelector<HTMLAnchorElement>('.match')!.href = f.to
           root.querySelector('strong')!.textContent = f.work
           root.querySelector('b')!.textContent = String(n + 1).padStart(2,'0')
-          root.querySelectorAll('.ticks i').forEach((el,i) => el.classList.toggle('lit',n===i))
+          ticks.forEach((el,i) => {
+            el.setAttribute('aria-pressed', String(n === i))
+            el.querySelector('i')!.classList.toggle('lit', n === i)
+          })
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            root.querySelector('.text')!.animate?.({opacity:[.5,1],transform:['translateY(5px)','none']},270)
+          }
         })
       }
     })
+
+    // 仅处理明确的单指横滑。上下滚动、双指缩放和普通点按交给浏览器。
+    let start: Touch | undefined
+    target.addEventListener('touchstart', e => {
+      start = e.touches.length === 1 ? e.touches[0] : undefined
+    }, { passive: true })
+    target.addEventListener('touchcancel', () => { start = undefined })
+    target.addEventListener('touchend', e => {
+      if (!start) return
+      const dx = e.changedTouches[0].clientX - start.clientX
+      const dy = e.changedTouches[0].clientY - start.clientY
+      start = undefined
+      if (Math.abs(dx) < 44 || Math.abs(dx) < 2 * Math.abs(dy)) return
+      if (e.cancelable) e.preventDefault()
+      root.querySelector<HTMLButtonElement>(dx < 0 ? '[data-step="1"]' : '[data-step="-1"]')!.click()
+    }, { passive: false })
   })
 </script>
 <style>
@@ -137,6 +168,7 @@ const number = (n: number) => String(n).padStart(2,'0')
   :global([data-theme=dark]) .spread { --tint:var(--night) }
   .print { position:relative; min-height:100%; aspect-ratio:1.44; width:100%; border-radius:5px; overflow:hidden; background:var(--button-hover-color); isolation:isolate }
   .picture,.picture :global(img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+  .picture {touch-action:pan-y pinch-zoom}
   .picture:focus-visible { outline-offset:-4px;outline-color:white }
   .secret,.pager { position:absolute; z-index:2; right:1rem; color:white; border-radius:3rem; background:#20180e75; backdrop-filter:blur(12px) }
   .secret { top:1rem; }
@@ -158,7 +190,9 @@ const number = (n: number) => String(n).padStart(2,'0')
   .stamp,.text time,.recent span,.match span {font:500 .8rem/1.55 var(--nt-mono);letter-spacing:.045em;color:var(--text-color-70)}
   .stamp {color:var(--tint);text-transform:uppercase;letter-spacing:.12em}
   .ticks {display:flex;gap:4px;flex:1}
-  .ticks i {height:2px;background:currentColor;flex:1;opacity:.2}
+  .ticks button {display:grid;align-items:center;flex:1;min-width:0;height:32px;margin-block:-6px;cursor:pointer}
+  .ticks i {height:2px;background:currentColor;opacity:.22;transition:transform .24s,opacity .24s}
+  .ticks button:is(:hover,:focus-visible) i {transform:scaleY(2.3);opacity:.85}
   .ticks .lit {opacity:1}
   h1,h2,.project-title {font-family:var(--nt-mono);font-weight:650;line-height:1.25}
   h1 {font-size:clamp(2.5rem,4.4vw,4rem);letter-spacing:-.045em;margin:.42rem 0 .8rem}
@@ -177,7 +211,6 @@ const number = (n: number) => String(n).padStart(2,'0')
   .recent h2 {font-size:1.17rem}
   .recent a:not(.archive) {display:block;padding:1.15rem 0;border-bottom:1px solid var(--button-border-color)}
   .recent strong {display:block;margin-top:.35rem;font-weight:550;line-height:1.5}
-  .feed-label {max-width:var(--page-width);margin:3.75rem auto 1.6rem}
   @media(width<48rem) {
     .journal {margin-top:5.7rem}
     .spread,.columns {grid-template-columns:1fr;gap:1.25rem}
@@ -196,7 +229,6 @@ const number = (n: number) => String(n).padStart(2,'0')
     .recent {margin-top:1rem}
     .section-top {margin:1.05rem 0}
     .section-top h2 {font-size:1.15rem}
-    .feed-label {margin-top:2.5rem}
   }
   @media(prefers-reduced-motion:reduce){.print *,.print::after,.story *,.selection *{transition:none!important}}
 </style>

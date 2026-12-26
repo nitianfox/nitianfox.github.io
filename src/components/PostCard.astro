@@ -38,7 +38,7 @@ const { remarkPluginFrontmatter } = await render(entry);
 const isBgMode = siteConfig.theme.postCard.imageMode === "background";
 ---
 
-<article data-aos="fade-up" class:list={["post-card block min-w-0 w-full max-w-[var(--page-width)] mx-auto mb-7 rounded-xl overflow-hidden", isBgMode && "postcard-bg-mode", isBgMode && image && "has-image"]}>
+<article data-aos="fade-up" class:list={["post-card block min-w-0 w-full max-w-[var(--page-width)] mx-auto mb-7 rounded-xl overflow-hidden", entry.data.pinTop > 0 && "pinned", isBgMode && "postcard-bg-mode", isBgMode && image && "has-image"]}>
     {image && (
         <>
         {isBgMode ? (
@@ -47,7 +47,7 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
             </div>
         ) : (
             <a href={pageUrl} class="cover aspect-video sm:aspect-[2.15] overflow-hidden block">
-                <ImageModule src={image} alt={title} class="w-full h-full object-cover" sizes="(max-width: 862px) 90vw, 776px" priority={priority} />
+                <ImageModule src={image} alt={title} class="w-full h-full object-cover" sizes="(max-width: 767px) 90vw, (max-width: 1245px) 45vw, 550px" priority={priority} />
             </a>
         )}
         </>
@@ -168,4 +168,32 @@ const isBgMode = siteConfig.theme.postCard.imageMode === "background";
     padding-top: 6rem;
   }
 }
+</style>
+
+<style is:global>
+  /* 同一个文章流，两种排版。自动翻页追加的卡片继承当前视图。 */
+  #post-feed {max-width:var(--header-width);margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
+  #post-feed .post-card {margin:0;max-width:none}
+  #post-feed .content {font-family:var(--ui-font)}
+  @media (min-width:48rem) {
+    #post-feed {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #post-feed .post-card {display:flex;flex-direction:column}
+    #post-feed .content {display:flex;flex-direction:column;flex:1;padding:1.35rem 1.5rem}
+    #post-feed .meta {margin-top:auto;padding-top:1rem;gap:.5rem}
+    #post-feed .title {font-size:1.23rem}
+    #post-feed .cover {aspect-ratio:16/9}
+    #post-feed .pinned {grid-column:1/-1}
+    #post-feed .pinned:has(.cover) {display:grid;grid-template-columns:40% 1fr;align-items:center}
+    #post-feed .pinned .cover {height:100%;width:100%}
+  }
+  :root[data-feed=list] #post-feed {grid-template-columns:minmax(0,1fr);gap:0}
+  :root[data-feed=list] #post-feed .post-card {display:block;background:none;border:0;border-radius:0;border-bottom:1px solid var(--button-border-color);overflow:visible}
+  :root[data-feed=list] #post-feed :is(.description,.cover,.bg-image,.words,.reading-time) {display:none}
+  :root[data-feed=list] #post-feed .content {display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:.6rem 1rem;padding:1.2rem 0;flex-wrap:wrap}
+  :root[data-feed=list] #post-feed .meta {padding:0;margin:0;gap:1rem}
+  :root[data-feed=list] #post-feed .title {font-size:1.03rem;margin:0}
+  @media(max-width:40rem){
+    :root[data-feed=list] #post-feed .content {display:grid;gap:.34rem;padding:1rem 0}
+    #post-feed .title {font-size:1.13rem}
+  }
 </style>

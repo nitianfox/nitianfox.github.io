@@ -32,6 +32,7 @@ const src = baseUrl('/music/intro-another-line.mp3');
 </style>
 
 <script>
+  import { connectStudio } from './control/studio'
   const wrap = document.getElementById('bgm-wrap');
   const btn = document.getElementById('bgm-button');
   const off = document.getElementById('bgm-icon-off');
@@ -43,7 +44,7 @@ const src = baseUrl('/music/intro-another-line.mp3');
     if (bg.parentElement !== document.body) document.body.prepend(bg);
     const audio = new Audio(wrap.dataset.src || '');
     audio.loop = true;
-    audio.volume = 0.25;      // 默认音量很小
+    connectStudio(audio, btn)
     audio.preload = 'none';
 
     let userPaused = false;   // 用户在本页手动暂停过就不再自动播放
@@ -93,6 +94,12 @@ const src = baseUrl('/music/intro-another-line.mp3');
       else { userPaused = true; audio.pause(); }
     });
 
+    window.addEventListener('resize', () => {
+      if (!audio.paused) {
+        setOrigin()
+        bg.style.clipPath = 'circle(' + bigR() + 'px at var(--bgm-x) var(--bgm-y))'
+      }
+    })
     audio.addEventListener('play', () => {
       setOrigin();
       clearTimeout(hideTimer);
@@ -101,6 +108,7 @@ const src = baseUrl('/music/intro-another-line.mp3');
       document.documentElement.classList.add('bgm-on');
       // 下一帧再设半径，保证过渡动画生效
       requestAnimationFrame(() => {
+        if (audio.paused) return;
         bg.style.clipPath = 'circle(' + bigR() + 'px at ' + bg.style.getPropertyValue('--bgm-x') + ' ' + bg.style.getPropertyValue('--bgm-y') + ')';
       });
       if (off) off.style.display = 'none';

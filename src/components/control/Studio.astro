@@ -1,0 +1,117 @@
+---
+const tones = [
+  ['paper','暖纸','Paper','#f6dfb8','#dd7442','#cf9964','#944527'],
+  ['pine','松林','Pine','#d6e7ce','#ffdc8a','#7ca38b','#225e4a'],
+  ['tide','海盐','Tide','#d1e7f2','#fff5d6','#63a3be','#24577c'],
+  ['iris','暮紫','Dusk','#e4d5f4','#fff4dc','#ae91cb','#624587'],
+]
+---
+<button id="tone-button" type="button" aria-controls="studio" aria-expanded="false"
+    class="flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--button-border-color)] hover:bg-[var(--button-hover-color)] transition">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <circle cx="12" cy="8" r="6.6" fill="#d98045"/>
+    <circle cx="8" cy="14.5" r="6.6" fill="#38806e" opacity=".9"/>
+    <circle cx="16" cy="14.5" r="6.6" fill="#8079bb" opacity=".9"/>
+  </svg>
+  <span class="sr-only"><span class="zh">配色与音量</span><span class="en">Palette and volume</span></span>
+</button>
+<div id="studio" hidden>
+  <div class="palette">
+    <div class="studio-head">
+      <strong><span class="zh">页面配色</span><span class="en">Palette</span></strong>
+      <button id="studio-close" type="button">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 10 10M5 15 15 5"/></svg>
+        <span class="sr-only"><span class="zh">关闭</span><span class="en">Close</span></span>
+      </button>
+    </div>
+    <div class="prints">
+      {tones.map(([id,zh,en,sky,sun,hill,ink],i) => (
+        <button data-tone={id} type="button" aria-pressed={i===0}>
+          <svg viewBox="0 0 72 54" aria-hidden="true">
+            <rect width="72" height="54" fill={sky}/>
+            <circle class="sun-disc" cx={i%2?46:23} cy="19" r="10" fill={sun}/>
+            {i===0 && <>
+              <path d="M0 35 20 31 45 18 56 24 72 19V54H0Z" fill={hill}/>
+              <path d="M0 24Q25 28 46 43L72 37V54H0Z" fill={ink}/>
+              <path d="M53 26V47M50 41L53 23 56 41M59 43L61 30 63 43" fill={ink} stroke={ink}/>
+            </>}
+            {i===1 && <>
+              <path d="M0 20 14 14 34 29 45 24 72 33V54H0Z" fill={hill}/>
+              <path d="M0 44Q21 45 72 28V54H0Z" fill={ink}/>
+              {[7,17,28,55,65].map((x,j)=><path d="M-6 0 0-22 6 0Z" transform={'translate('+x+' '+[48,43,46,37,33][j]+')'} fill={ink}/>)}
+            </>}
+            {i===2 && <>
+              <path d="M0 32H72V54H0Z" fill={hill}/>
+              <path d="M0 41Q20 38 41 44T72 39V54H0ZM45 36 57 36 54 39H48Z" fill={ink}/>
+              <path d="M51 34 51 21 44 34ZM52 34 52 25 57 34Z" fill="white"/>
+              <path d="M12 36H29M19 39H32M26 45H36" stroke={sky}/>
+            </>}
+            {i===3 && <>
+              <circle cx="42" cy="15" r="10" fill={sky}/>
+              <path d="M0 34 16 20 32 34 47 29 72 41V54H0Z" fill={hill}/>
+              <path d="M0 48 28 40 62 25 72 30V54H0Z" fill={ink}/>
+              <path d="M24 6v9m-4-4h8m35 2v6m-3-3h6" stroke="white" stroke-width="1.5"/>
+            </>}
+          </svg>
+          <span class="zh">{zh}</span><span class="en">{en}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="level">
+    <button id="mute-button" type="button" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9H7L12 5V19L7 15H3Z"/>
+        <path class="loud" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+        <path class="silent" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+      <span class="sr-only"><span class="zh">静音</span><span class="en">Mute</span></span>
+    </button>
+    <label for="bgm-volume"><span class="zh">音量</span><span class="en">Volume</span></label>
+    <input id="bgm-volume" type="range" min="0" max="100" value="25" />
+    <output for="bgm-volume">25%</output>
+    <span class="device" hidden><span class="zh">请用设备音量键调节</span><span class="en">Use device volume keys</span></span>
+  </div>
+</div>
+<style>
+  :global(html[lang=en]) .zh, :global(html:not([lang=en])) .en {display:none}
+  button {cursor:pointer}
+  #tone-button[aria-expanded=true] {background:var(--button-hover-color)}
+  #studio {
+    position:absolute;top:calc(100% + 2px);right:0;z-index:55;
+    background:var(--surface);color:var(--text-color);border:1px solid var(--button-border-color);
+    width:min(21rem,92vw);border-radius:1rem;padding:.6rem 1rem .5rem;
+    box-shadow:0 10px 40px #15121c20;font:500 .87rem/1.5 var(--ui-font);
+    max-height:calc(100dvh - 6rem);overflow:auto;overscroll-behavior:contain;
+  }
+  #studio[data-compact] {padding:.1rem .65rem;width:min(17rem,90vw)}
+  @media(max-width:48rem) {
+    #studio[data-compact] {right:4rem;width:min(17rem,calc(90vw - 4rem))}
+  }
+  #studio[data-compact] .palette, [aria-pressed=true] .loud,[aria-pressed=false] .silent {display:none}
+  #studio button {width:auto;min-height:36px}
+  .studio-head,.level {display:flex;align-items:center;gap:.5rem}
+  .studio-head {justify-content:space-between;margin-bottom:.4rem}
+  #studio-close,#mute-button {display:grid;place-items:center;border-radius:50%;min-width:36px}
+  #studio-close {margin-right:-.55rem}
+  #mute-button {margin-left:-.45rem}
+  #studio-close:hover,#mute-button:hover {background:var(--button-hover-color)}
+  .prints {display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.3rem 0 1rem}
+  .prints button {border-radius:.4rem;font-size:.8rem;min-width:0}
+  .prints svg {width:100%;border-radius:.4rem;margin-bottom:.5rem}
+  .prints [aria-pressed=true] {color:var(--link-color);font-weight:bold}
+  .prints [aria-pressed=true] svg {outline:2px solid currentColor;outline-offset:2px}
+  .palette {border-bottom:1px solid var(--button-border-color);margin-bottom:.45rem}
+  .level {height:42px}
+  .level label {white-space:nowrap;font-size:.8rem}
+  input {min-width:0;flex:1;accent-color:var(--link-color);cursor:pointer;height:34px}
+  output {font:600 .81rem var(--nt-mono);width:4ch;text-align:right;color:var(--link-color)}
+  .device {font-size:.8rem;color:var(--text-color-70)}
+  @media(prefers-reduced-motion:no-preference){
+    #studio {animation:unfold .22s ease-out;transform-origin:85% 0}
+    @keyframes unfold {from{opacity:0;transform:translateY(-6px) scale(.96)}}
+    .sun-disc,#tone-button svg {transition:transform .38s}
+    #tone-button:hover svg,#tone-button[aria-expanded=true] svg {transform:rotate(45deg)}
+    .prints button:is(:hover,:focus-visible) .sun-disc {transform:translateY(-4px)}
+  }
+</style>

@@ -4,6 +4,7 @@ import { Icon } from "astro-icon/components"
 import { profileConfig, siteConfig } from "@/config"
 import ThemeIcon from "./control/ThemeIcon.astro"
 import { baseUrl } from "@utils/urlUtils"
+import Studio from './control/Studio.astro'
 import MusicPlayer from '@components/MusicPlayer.astro'
 
 import { i18n } from "astro:config/client";
@@ -107,7 +108,7 @@ if (profileConfig.indexPage) {
     </div>
     
     <!-- tools -->
-    <div class="header-tools ml-auto flex gap-2 pl-4 py-2 justify-end z-30">
+    <div class="header-tools relative ml-auto flex gap-2 pl-4 py-2 justify-end z-30">
         <!-- Search -->
         <button id="search-button" aria-haspopup="dialog" aria-controls="search-modal" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Search">
             <Icon name="fa6-solid:magnifying-glass" class="w-4 h-4" />
@@ -115,6 +116,7 @@ if (profileConfig.indexPage) {
         <!-- Dark Mode -->
         <ThemeIcon class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] rounded-lg hover:text-current active:scale-90 border border-[var(--button-border-color)] transition duration-300"/>
         <MusicPlayer />
+        <Studio />
         <!-- Language Switcher -->
         {showLanguageSwitcher && <div class="relative">
             <button id="language-button" aria-controls="language-menu" aria-expanded="false" class="flex items-center justify-center w-10 h-10 hover:bg-[var(--button-hover-color)] active:scale-90 rounded-lg hover:text-current border border-[var(--button-border-color)] transition duration-300" aria-label="Language Switcher">
@@ -292,6 +294,15 @@ if (profileConfig.indexPage) {
     #header-bar .wordmark {font-size: 17px;}
     .header-tools { gap: 4px; padding-left: 4px; }
     .header-tools button { width: 38px; }
+  }
+  @media (max-width: 420px) {
+    #header-bar {max-width:94vw}
+    #header-bar .header-tools {gap:3px;padding-left:0}
+    #header-bar .header-tools > button, #header-bar .header-tools > div > button {width:36px}
+  }
+  @media (max-width: 365px) {
+    #header-bar .header-logo img {display:none}
+    #header-bar .header-tools {gap:2px}
   }
   #nav-bar-list a[aria-current="page"] { color: var(--link-color); }
   #main-header:focus-within { transform: none; }

@@ -80,6 +80,25 @@ const Heading = sortable ? 'h4' : 'h3'
         border-radius: .6rem;
         background: var(--button-hover-color);
     }
+    /* 取景框只在指针停留、键盘聚焦时显现，不裁剪作品。 */
+    .work-image::after {
+        content: "";
+        position: absolute;
+        inset: .65rem;
+        pointer-events: none;
+        background: linear-gradient(white,white) right top / 1rem 1.5px,
+                    linear-gradient(white,white) right top / 1.5px 1rem,
+                    linear-gradient(white,white) left bottom / 1rem 1.5px,
+                    linear-gradient(white,white) left bottom / 1.5px 1rem;
+        background-repeat: no-repeat;
+        opacity: 0;
+        filter: drop-shadow(0 1px 2px #0009);
+    }
+    .work-card:is(:focus-visible,:hover) .work-image::after {opacity: 1}
+    @media (prefers-reduced-motion:no-preference) {
+        .work-image::after {transform:scale(1.08);transition:transform .3s ease,opacity .25s}
+        .work-card:is(:focus-visible,:hover) .work-image::after {transform:scale(1)}
+    }
     .boards .work-image { aspect-ratio: 283/400; }
     .work-image :global(img) { width: 100%; height: 100%; object-fit: contain; }
     .pick-badge {

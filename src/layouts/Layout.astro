@@ -140,25 +140,17 @@ const photoCoverOn = photoCoverEnabled();
          主题初始化只该跑一次（重复执行本身无害，但没必要，也避免以后改动踩坑） -->
     <script is:inline data-swup-ignore-script>
         (function() {
-        const savedTheme = localStorage.getItem('theme');
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        let theme;
-        if (savedTheme === 'system') {
-          theme = systemTheme;
-        } else if (savedTheme) {
-          theme = savedTheme;
-        } else {
-          // 首次访问：跟随系统，并把 system 存下来（切换器里也显示「跟随系统」）
-          theme = systemTheme;
-        }
-        localStorage.setItem('theme', savedTheme || 'system');
-        document.documentElement.setAttribute('data-theme', theme);
-
-        if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
+        const root = document.documentElement;
+        let mode = 'system';
+        try {
+          const tone = localStorage.getItem('ntfox-tone');
+          if (['paper', 'pine', 'tide', 'iris'].includes(tone)) root.dataset.tone = tone;
+          if (localStorage.getItem('ntfox-feed') === 'list') root.dataset.feed = 'list';
+          mode = localStorage.getItem('theme') || mode;
+        } catch {}
+        const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', dark);
+        if (dark) root.dataset.theme = 'dark';
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
