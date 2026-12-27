@@ -1,130 +1,173 @@
 import { registerPageInit } from '@utils/pageInit'
 
-/** 指针离开拨盘也继续跟踪。纵向操作交还页面，取消操作还原按下时的值。 */
-function dial(button: HTMLElement, value: () => number, preview: (start: number, dx: number) => void,
-              commit: () => void, hold: () => void, hint: () => void, hide: () => void) {
-  let pointer: number | undefined
-  let x = 0, y = 0, start = 0, timer = 0
-  let blocked = false, dragging = false, held = false
-  button.onpointerdown = event => {
-    if (pointer !== undefined || !event.isPrimary || event.button !== 0) return
-    pointer = event.pointerId
-    button.setPointerCapture(pointer)
-    x = event.clientX
-    y = event.clientY
-    start = value()
-    blocked = dragging = held = false
-    timer = window.setTimeout(() => {
-      held = blocked = true
-      hint()
-    }, 550)
-  }
-  function move(event: PointerEvent) {
-    if (pointer !== event.pointerId) return
-    const dx = event.clientX - x, dy = event.clientY - y
-    if (held && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
-      held = false
-      hide()
-    }
-    if (blocked && !dragging) return
-    if (!dragging) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return
-      clearTimeout(timer)
-      blocked = true
-      if (Math.abs(dx) < Math.abs(dy) * 1.4) return
-      dragging = true
-    }
-    preview(start, dx)
-  }
-  button.onpointermove = move
-  const end = (event: PointerEvent) => {
-    if (event.pointerId !== pointer) return
-    if (event.type === 'pointerup') move(event)
+const byId = (id: string) => document.getElementById(id)!
+const clamp = (n: number, max: number) => Math.max(0, Math.min(n, max))
+const read = (key: string) => {
+  try { return localStorage.getItem(key) || '' } catch { return '' }
+}
+const save = (key: string, value: string) => {
+  try { localStorage.setItem(key, value) } catch { /* 仅本次有效 */ }
+}
+
+// 长按只打开，不在松手时执行第二个动作。划过按钮、页面滚动均不改变偏好。
+function bindTrigger(button: HTMLElement, reveal: (keyboard: boolean) => void, close: () => void) {
+  let timer = 0, blocked = false
+  let start: PointerEvent | undefined
+  const cancel = () => {
     clearTimeout(timer)
-    pointer = undefined
-    if (event.type !== 'pointerup') {
+    if (start) blocked = true
+    start = undefined
+  }
+  button.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return
+    cancel()
+    blocked = false
+    start = event
+    button.setPointerCapture(event.pointerId)
+    timer = window.setTimeout(() => {
       blocked = true
-      if (dragging) preview(start, 0)
-      hide()
-    } else if (dragging) commit()
-    else if (held) hold()
-    else if (!blocked && event.pointerType === 'touch') {
-      // 横拖后立即轻点时 Chromium 偶尔省略 click。在用户松手时执行一次。
+      reveal(false)
+    }, 430)
+  }
+  button.onpointermove = event => {
+    if (start?.pointerId !== event.pointerId) return
+    if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 9) cancel()
+  }
+  button.onpointerup = event => {
+    if (start?.pointerId !== event.pointerId) return
+    clearTimeout(timer)
+    start = undefined
+    if (!blocked && event.pointerType === 'touch') {
       blocked = true
       button.click()
     }
   }
-  button.onpointerup = button.onpointercancel = button.onlostpointercapture = end
-  // 松开后浏览器可能合成 click，键盘与辅助技术产生的 click 仍要响应。
-  button.addEventListener('click', e => {
-    if (blocked && e.detail) {
-      e.stopImmediatePropagation()
-      e.preventDefault()
-    }
+  button.onlostpointercapture = button.onpointercancel = cancel
+  button.oncontextmenu = e => { e.preventDefault(); cancel(); reveal(false) }
+  button.addEventListener('click', event => {
+    if (blocked && event.detail > 0) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    } else if (button.getAttribute('aria-expanded') === 'true') close()
   }, true)
-  button.oncontextmenu = e => e.preventDefault()
+  button.addEventListener('keydown', e => {
+    if ((e.shiftKey && (e.key === 'Enter' || e.key === 'F10')) || e.key === 'ContextMenu') {
+      e.preventDefault()
+      reveal(true)
+    }
+  })
+  window.addEventListener('blur', cancel)
+  document.addEventListener('astro:before-swap', cancel)
 }
 
-/** 顶栏位于 swup 容器外。只给 MusicPlayer 已有的音频对象绑定一次。 */
+// 只有露出后的拨轮响应水平操作。指针取消时回到原值。
+function drag(track: HTMLElement, begin: () => void, move: (dx: number, x: number) => void,
+              finish: (commit: boolean) => void) {
+  let start: PointerEvent | undefined
+  let moved = false
+  track.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return
+    // 在起始色块上捕获，轻点仍命中色块，快拨出界也能收到松手事件。
+    const target = (e.target as Element).closest('button') || track
+    target.setPointerCapture(e.pointerId)
+    start = e
+    moved = false
+    begin()
+  }
+  track.onpointermove = e => {
+    if (!start || start.pointerId !== e.pointerId) return
+    const dx = e.clientX - start.clientX
+    if (!moved && Math.abs(dx) < 4) return
+    moved = true
+    move(dx, e.clientX)
+  }
+  function stop(commit = false) {
+    if (!start) return
+    start = undefined
+    if (moved) finish(commit)
+  }
+  const end = (event: PointerEvent) => {
+    if (start?.pointerId === event.pointerId) stop(event.type === 'pointerup')
+  }
+  track.onpointercancel = track.onpointerup = track.onlostpointercapture = end
+  track.addEventListener('click', e => {
+    if (moved && e.detail) e.stopImmediatePropagation()
+  }, true)
+  return stop
+}
+
+function time(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+}
+
+// 复用 MusicPlayer 原有的音频实例，换页不重建播放器或重新绑定事件。
 export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
+  const theme = byId('themeToggle')
+  const palette = byId('palette-dial')
+  const deck = byId('tape-deck')
+  const system = byId('system-mode')
+  const chips = Array.from(palette.querySelectorAll<HTMLButtonElement>('[data-tone]'))
   const root = document.documentElement
-  const theme = document.getElementById('themeToggle')!
-  const status = document.getElementById('studio-status')!
   const preference = matchMedia('(prefers-color-scheme: dark)')
-  const modes = ['system', 'light', 'dark']
-  const tones = ['paper', 'pine', 'tide', 'iris']
-  const read = (key: string) => {
-    try { return localStorage.getItem(key) || '' } catch { return '' }
-  }
-  const save = (key: string, value: string) => {
-    try { localStorage.setItem(key, value) } catch { /* 仅本次有效 */ }
-  }
-  let en = false, timer = 0
-  let mode = Math.max(0, modes.indexOf(read('theme')))
-  let tone = Math.max(0, tones.indexOf(root.dataset.tone || 'paper'))
-  const hide = () => status.classList.remove('show')
-  function show(text: string) {
-    clearTimeout(timer)
-    status.textContent = text
-    status.classList.add('show')
-    timer = window.setTimeout(hide, 1900)
-  }
-  const modeName = () => (en ? ['System', 'Light', 'Dark'] : ['跟随系统', '浅色', '深色'])[mode]
-  const toneIndex = () => ((tone % tones.length) + tones.length) % tones.length
-  const toneName = () => (en ? ['Paper', 'Pine', 'Tide', 'Dusk'] : ['暖纸', '松林', '海盐', '暮紫'])
-    [toneIndex()]
-  function appearance() {
-    const dark = mode === 2 || (mode === 0 && preference.matches)
-    root.classList.toggle('system-theme', mode === 0)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const slider = byId('bgm-volume') as HTMLInputElement
+  const muteButton = byId('mute-button')
+  const jog = byId('jog')
+  const clock = deck.querySelector<HTMLElement>('.clock')!
+  const skips = deck.querySelectorAll<HTMLButtonElement>('[data-skip]')
+  let en = false
+  let active: HTMLElement | undefined
+  let mode = read('theme')
+  if (mode !== 'dark' && mode !== 'light') mode = 'system'
+  let tone = Math.max(0, chips.findIndex(b => b.dataset.tone === root.dataset.tone))
+  const text = (zh: string, english: string) => en ? english : zh
+  function paint(index: number) {
+    const selected = chips[index]
+    root.dataset.tone = selected.dataset.tone!
+    palette.style.setProperty('--turn', selected.style.getPropertyValue('--angle'))
+    chips.forEach(b => b.setAttribute('aria-pressed', String(b === selected)))
+    byId('tone-name').textContent = selected.getAttribute('aria-label')
+    const dark = mode === 'dark' || (mode === 'system' && preference.matches)
+    root.classList.toggle('system-theme', mode === 'system')
     root.classList.toggle('dark', dark)
     if (dark) root.dataset.theme = 'dark'
     else delete root.dataset.theme
-    theme.dataset.mode = modes[mode]
-    theme.style.setProperty('--turn', -90 * tone + 'deg')
-    theme.setAttribute('aria-label', (en ? 'Switch appearance, ' : '切换明暗模式，') + modeName() + ' · ' + toneName())
+    theme.dataset.mode = mode
+    system.setAttribute('aria-pressed', String(mode === 'system'))
+    const state = dark ? text('深色', 'Dark') : text('浅色', 'Light')
+    theme.setAttribute('aria-label', text('切换明暗模式，', 'Switch appearance, ') + state + ' · ' + selected.getAttribute('aria-label'))
   }
-  function paint(next: number) {
-    tone = next
-    root.dataset.tone = tones[toneIndex()]
-    appearance()
-    show(toneName() + ' · ' + modeName())
+  function choose(index: number) {
+    tone = (index + chips.length) % chips.length
+    paint(tone)
+    save('ntfox-tone', chips[tone].dataset.tone!)
   }
-  const rememberTone = () => save('ntfox-tone', root.dataset.tone!)
-  function stepTone(step: number) {
-    paint(tone + step)
-    rememberTone()
+  const currentMode = () => root.classList.contains('dark') ? 'dark' : 'light'
+  function changeMode(next: string) {
+    mode = next
+    save('theme', mode)
+    paint(tone)
   }
-  theme.onclick = () => {
-    mode = (mode + 1) % modes.length
-    save('theme', modes[mode])
-    appearance()
-    show(modeName() + (en ? ' · Drag to change palette' : ' · 左右拖动换配色'))
-  }
-  preference.addEventListener('change', appearance)
-  dial(theme, () => tone, (start, dx) => paint(start + Math.round(dx / 28)),
-    rememberTone, () => stepTone(1), () => show(en ? 'Release for next palette' : '松开换配色'), hide)
+  theme.onclick = () => changeMode(currentMode() === 'dark' ? 'light' : 'dark')
+  system.onclick = () => changeMode(mode === 'system' ? currentMode() : 'system')
+  preference.addEventListener('change', () => paint(tone))
+  chips.forEach((button, index) => {
+    button.onclick = () => choose(index)
+    button.onkeydown = e => {
+      if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+      e.preventDefault()
+      choose(index + (e.key === 'ArrowRight' ? 1 : -1))
+      chips[tone].focus()
+    }
+  })
+  let preview = tone
+  const cancelColor = drag(palette.querySelector<HTMLElement>('.rim')!, () => { preview = tone }, (_, x) => {
+    const distance = (b: HTMLElement) => Math.abs(b.getBoundingClientRect().left + b.offsetWidth / 2 - x)
+    const index = chips.indexOf(chips.reduce((a,b) => distance(a) < distance(b) ? a : b))
+    if (preview !== index) paint(preview = index)
+  }, commit => commit ? choose(preview) : paint(tone))
 
-  // 部分移动浏览器的媒体音量只读。保留静音开关，改用设备按键提示。
+  // 音量和磁带位置彼此独立。部分移动设备只允许用硬件键调音量。
   try { audio.volume = .25 } catch {}
   const fixed = audio.volume !== .25
   const saved = read('ntfox-volume')
@@ -132,73 +175,133 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
   let previous = Number(read('ntfox-before-mute'))
   if (!Number.isInteger(previous) || previous < 1 || previous > 100) previous = 25
   if (percent) previous = percent
-  function level() {
-    if (audio.muted) return en ? 'Muted' : '静音'
-    if (fixed) return en ? 'Use device volume keys' : '请用设备音量键调节'
-    return (en ? 'Volume ' : '音量 ') + percent + '%'
-  }
-  function volume(next: number) {
-    percent = Math.min(100, Math.max(0, next))
+  function volume(value: number, remember = true) {
+    percent = clamp(value, 100)
     if (!fixed) audio.volume = percent / 100
     audio.muted = percent === 0
     music.toggleAttribute('data-muted', audio.muted)
-    music.style.setProperty('--level', (fixed && percent ? 100 : percent) + '%')
-    music.setAttribute('aria-label', (en ? 'Background music, ' : '背景音乐，') + level())
+    muteButton.setAttribute('aria-pressed', String(audio.muted))
+    slider.hidden = fixed
+    slider.value = String(percent)
+    const level = fixed ? text('请用设备音量键', 'Device volume keys') : percent + '%'
+    byId('level').textContent = level
+    music.setAttribute('aria-label', text('背景音乐，', 'Background music, ') + (audio.muted ? text('静音','Muted') : level))
+    if (remember) {
+      if (percent) previous = percent
+      save('ntfox-volume', String(percent))
+      save('ntfox-before-mute', String(previous))
+    }
   }
-  function rememberVolume() {
-    if (percent) previous = percent
-    save('ntfox-volume', String(percent))
-    save('ntfox-before-mute', String(previous))
-    show(level())
-  }
-  function mute() {
-    volume(audio.muted ? previous : 0)
-    rememberVolume()
-  }
-  dial(music, () => percent, (start, dx) => {
-    if (!fixed) volume(start + Math.round(dx))
-    show(level())
-  }, rememberVolume, mute, () => show(audio.muted
-    ? (en ? 'Release to unmute' : '松开恢复声音') : (en ? 'Release to mute' : '松开静音')), hide)
-  music.addEventListener('click', () => show(level() + (fixed ? '' : (en ? ' · Drag to adjust' : ' · 左右拖动调节'))))
+  const mute = () => volume(audio.muted ? previous : 0)
+  muteButton.onclick = mute
+  slider.oninput = () => volume(slider.valueAsNumber, false)
+  slider.onchange = () => volume(slider.valueAsNumber)
 
-  function sync() {
-    hide()
-    en = location.pathname.includes('/en/')
-    appearance()
-    volume(percent)
-    document.getElementById('theme-help')!.textContent = en
-      ? 'Tap for light or dark. Drag, hold or use arrows to change palette.'
-      : '轻点切换明暗，左右拖动、长按或用方向键换配色。'
-    document.getElementById('music-help')!.textContent = en
-      ? 'Tap to play or pause. Drag or use arrows for volume. Hold or press M to mute or restore.'
-      : '轻点播放或暂停，左右拖动或用方向键调音量，长按或按 M 静音或恢复。'
+  const duration = () => Number.isFinite(audio.duration) ? audio.duration : 0
+  let cue: number | undefined
+  let origin = 0
+  function display() {
+    if (deck.hidden) return
+    const length = duration()
+    const seconds = cue ?? audio.currentTime
+    const stamp = time(seconds) + ' / ' + (length ? time(length) : '–:––')
+    if (clock.textContent !== stamp) clock.textContent = stamp
+    jog.setAttribute('aria-valuetext', stamp)
+    jog.setAttribute('aria-valuenow', String(Math.floor(seconds)))
+    jog.setAttribute('aria-valuemax', String(Math.floor(length)))
+    jog.setAttribute('aria-disabled', String(!length))
+    skips.forEach(b => { b.disabled = !length })
+    deck.style.setProperty('--spin', reduced.matches && cue === undefined ? '0deg' : -seconds * 12 + 'deg')
+  }
+  function seek(seconds: number) {
+    if (duration()) audio.currentTime = clamp(seconds, Math.max(0, duration() - .1))
+    display()
+  }
+  for (const event of ['durationchange','timeupdate','loadedmetadata','seeked']) audio.addEventListener(event, display)
+  skips.forEach(b => { b.onclick = () => seek(audio.currentTime + Number(b.dataset.skip)) })
+  const cancelSeek = drag(jog, () => { origin = audio.currentTime }, dx => {
+    if (duration()) cue = clamp(origin + dx * .4, duration())
+    display()
+  }, commit => {
+    const target = cue
+    cue = undefined
+    if (commit && target !== undefined) seek(target)
+    else display()
+  })
+  jog.onkeydown = e => {
+    const steps: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageUp: 10, PageDown: -10 }
+    if (e.key === 'Home') seek(0)
+    else if (e.key === 'End') seek(duration())
+    else if (steps[e.key]) seek(audio.currentTime + steps[e.key])
+    else return
+    e.preventDefault()
+  }
+
+  function close(restore = false) {
+    if (!active) return
+    const trigger = active
+    active = undefined
+    trigger.setAttribute('aria-expanded', 'false')
+    palette.hidden = deck.hidden = true
+    cancelColor()
+    cancelSeek()
+    if (restore) trigger.focus({preventScroll:true})
+  }
+  function reveal(trigger: HTMLElement, keyboard: boolean) {
+    close()
+    active = trigger
+    const panel = trigger === theme ? palette : deck
+    trigger.setAttribute('aria-expanded', 'true')
+    panel.hidden = false
+    const rect = trigger.getBoundingClientRect()
+    const center = rect.left + rect.width / 2
+    const margin = panel.offsetWidth / 2 + 9
+    panel.style.setProperty('--shift', Math.max(margin - center, Math.min(0, innerWidth - center - margin)) + 'px')
+    if (panel === deck) {
+      if (!duration() && audio.paused) audio.preload = 'metadata'
+      display()
+    }
+    if (keyboard) (panel === deck ? jog : chips[tone]).focus({preventScroll:true})
   }
   for (const button of [theme, music]) {
-    const help = () => show(document.getElementById(button.getAttribute('aria-describedby')!)!.textContent!)
-    let hoverTimer = 0
-    button.onpointerenter = e => {
-      if (e.pointerType === 'mouse' && !e.buttons) hoverTimer = window.setTimeout(help, 350)
-    }
-    button.onpointerleave = () => clearTimeout(hoverTimer)
-    button.addEventListener('pointerdown', () => clearTimeout(hoverTimer))
-    button.onfocus = () => { if (button.matches(':focus-visible')) help() }
-    button.onblur = hide
-    button.onkeydown = e => {
+    bindTrigger(button, keyboard => reveal(button, keyboard), () => close(true))
+    button.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const step = ['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowDown'].includes(e.key) ? -1 : 0
-      if (e.key === 'Escape') { clearTimeout(hoverTimer); hide() }
-      else if (button === theme && step) stepTone(step)
+      if (button === theme && step) choose(tone + step)
       else if (button === music && e.key.toLowerCase() === 'm') { if (!e.repeat) mute() }
       else if (button === music && (step || e.key === 'Home' || e.key === 'End')) {
         if (!fixed) volume(step ? percent + 5 * step : e.key === 'Home' ? 0 : 100)
-        rememberVolume()
       } else return
       e.preventDefault()
-    }
+    })
   }
-  document.addEventListener('pointerdown', e => {
-    if (!(e.target instanceof Element && e.target.closest('#studio'))) hide()
+  function outside(e: Event) {
+    if (active && !active.parentElement?.contains(e.target as Node)) close()
+  }
+  document.addEventListener('pointerdown', outside)
+  document.addEventListener('focusin', outside)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(true) })
+  window.addEventListener('blur', () => close())
+  window.addEventListener('resize', () => close())
+  window.addEventListener('scroll', () => close(), { passive:true })
+  registerPageInit(() => {
+    close()
+    en = location.pathname.includes('/en/')
+    chips.forEach(b => b.setAttribute('aria-label', (en ? b.dataset.en : b.dataset.zh)!))
+    palette.setAttribute('aria-label', text('配色', 'Palette'))
+    system.textContent = text('跟随系统','System')
+    deck.setAttribute('aria-label', text('磁带机','Tape deck'))
+    slider.setAttribute('aria-label', text('音量','Volume'))
+    muteButton.setAttribute('aria-label', text('静音','Mute'))
+    jog.setAttribute('aria-label', text('左右拨动调整进度','Drag to seek'))
+    skips.forEach(b => b.setAttribute('aria-label', Number(b.dataset.skip) > 0
+      ? text('前进 10 秒','Forward 10 seconds') : text('后退 10 秒','Rewind 10 seconds')))
+    theme.title = text('切换明暗 · 长按换配色','Switch appearance · Hold for palette')
+    music.title = text('播放或暂停 · 长按打开磁带机','Play or pause · Hold for tape deck')
+    byId('theme-help').textContent = theme.title + text('，也可按 Shift + Enter。',' or press Shift + Enter.')
+    byId('music-help').textContent = music.title + text('，也可按 Shift + Enter。方向键调音量，M 静音。',' or press Shift + Enter. Arrows for volume, M to mute.')
+    paint(tone)
+    volume(percent, false)
   })
-  registerPageInit(sync)
 }

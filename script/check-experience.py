@@ -95,29 +95,51 @@ def mobile(page, base):
         page.wait_for_timeout(130)
 
     gesture(session, *center("#themeToggle"), 30, 1)
-    check(page.evaluate("document.documentElement.dataset.tone==='pine' && !localStorage.theme"),
-          "touch palette drag preserves appearance")
+    gesture(session, *center("#bgm-button"), 38, 2)
+    check(page.evaluate("""document.documentElement.dataset.tone==='paper' && !localStorage.theme &&
+          testPlayer.paused && testPlayer.volume===.25 && !document.querySelector('.tray:not([hidden])')"""),
+          "swiping closed controls does nothing")
     hold("#themeToggle")
-    check(page.evaluate("document.documentElement.dataset.tone==='tide' && !localStorage.theme"),
-          "long press changes only palette")
+    check(page.locator("#palette-dial").is_visible() and page.evaluate(
+        "document.documentElement.dataset.tone==='paper' && !localStorage.theme"),
+        "release leaves palette open without changing mode or color")
+    page.tap('#palette-dial [data-tone=pine]')
+    check(page.evaluate("localStorage['ntfox-tone']==='pine'"), "tap swatch")
+    gesture(session, *center('#palette-dial [data-tone=pine]'), 51, 0)
+    check(page.evaluate("localStorage['ntfox-tone']==='tide' && !localStorage.theme"),
+          "slide on open dial changes color alone")
     page.tap("#themeToggle")
-    check(page.evaluate("localStorage.theme==='light' && localStorage['ntfox-tone']==='tide'"),
-          "light tap preserves palette")
-    x, y = center("#bgm-button")
+    check(page.locator("#palette-dial").is_hidden() and page.evaluate(
+        "localStorage.theme==='dark' && localStorage['ntfox-tone']==='tide'"),
+        "tap switches brightness once and preserves palette")
+    hold("#bgm-button")
+    page.wait_for_function("Number.isFinite(testPlayer.duration)")
+    check(page.locator("#tape-deck").is_visible() and page.evaluate(
+        "testPlayer.paused && !testPlayer.muted && testPlayer.currentTime===0"),
+        "release leaves tape open without playing, muting or seeking")
+    gesture(session, *center("#jog"), 38, 0)
+    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-15.2)<1")
+    page.tap('[data-skip="-10"]')
+    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-5.2)<1")
+    page.tap('[data-skip="10"]')
+    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-15.2)<1")
+    x, y = center("#jog")
     for kind, dx in [("touchStart", 0), ("touchMove", 30), ("touchCancel", 0)]:
         session.send("Input.dispatchTouchEvent", {
             "type": kind, "touchPoints": [] if kind == "touchCancel" else [dict(x=x+dx, y=y)]
         })
-    check(page.evaluate("testPlayer.paused && testPlayer.volume===.25"), "cancel restores volume")
-    gesture(session, *center("#bgm-button"), 38, 2)
-    check(page.evaluate("testPlayer.paused && Math.abs(testPlayer.volume-.63)<.02"),
-          "touch volume drag without playback")
+    check(page.evaluate("""testPlayer.paused && testPlayer.volume===.25 &&
+        Math.abs(testPlayer.currentTime-15.2)<1 && document.querySelector('#jog').ariaValueNow==='15'"""),
+        "seek, skip, rewind and cancel preserve paused state and volume")
+    page.tap("#bgm-volume")
+    check(page.evaluate("Math.abs(testPlayer.volume-.5)<.02 && testPlayer.paused"), "volume slider")
+    page.tap("#mute-button")
     page.tap("#bgm-button")
     page.wait_for_selector("html.bgm-on")
-    check(page.evaluate("!testPlayer.paused && !document.querySelector('#studio').getAnimations({subtree:true}).length"),
-          "no spinning or pulsing with reduced motion")
     hold("#bgm-button")
-    check(page.evaluate("testPlayer.muted && !testPlayer.paused"), "long press mutes without pausing")
+    check(page.evaluate("""!testPlayer.paused && testPlayer.muted && testPlayer.currentTime>=14 &&
+        !document.querySelector('#tape-deck').getAnimations({subtree:true}).length"""),
+        "music starts at selected time and reduced motion disables animation")
     page.tap("#bgm-button")
     page.wait_for_function("testPlayer.paused")
     page.reload(wait_until="domcontentloaded")
@@ -125,8 +147,10 @@ def mobile(page, base):
     check(page.evaluate("testPlayer.muted && document.documentElement.dataset.tone==='tide'"),
           "reload restores mute and palette")
     hold("#bgm-button")
-    check(page.evaluate("!testPlayer.muted && Math.abs(testPlayer.volume-.63)<.02 && testPlayer.paused"),
-          "long press restores previous volume")
+    page.tap("#mute-button")
+    check(page.evaluate("!testPlayer.muted && Math.abs(testPlayer.volume-.5)<.02 && testPlayer.paused"),
+          "unmute restores previous volume")
+    page.keyboard.press("Escape")
     page.wait_for_selector('[data-frame]:enabled')
     gesture(session, 270, 210, -120, 4)
     page.wait_for_selector('[data-frame="1"][aria-pressed=true]')
@@ -175,18 +199,44 @@ def desktop(page, base):
         page.mouse.move(x+dx, y+dy, steps=7)
         page.mouse.up()
 
-    check(page.locator('#tone-button, #bgm-volume, #studio [aria-expanded]').count() == 0,
-          "no duplicate volume or palette panel")
+    check(page.locator("#bgm-volume").count() == 1 and page.locator(".tray:visible").count() == 0
+          and page.evaluate("""document.querySelector('#themeToggle').getBoundingClientRect().right <
+          document.querySelector('#bgm-button').getBoundingClientRect().left"""),
+          "separated buttons and one hidden volume control")
     drag("#themeToggle", -29, 1)
-    check(page.evaluate("localStorage['ntfox-tone']==='iris' && !localStorage.theme"),
-          "mouse palette wraps without mode change")
-    page.press("#themeToggle", "ArrowRight")
     drag("#bgm-button", -15, 0)
-    check(page.evaluate("testPlayer.paused && Math.abs(testPlayer.volume-.1)<.001"),
-          "short mouse drag adjusts volume only")
     drag("#bgm-button", 4, 30)
-    check(page.evaluate("testPlayer.paused && Math.abs(testPlayer.volume-.1)<.001"),
-          "vertical motion does not trigger playback or adjust volume")
+    check(page.evaluate("""testPlayer.paused && testPlayer.volume===.25 &&
+        !localStorage['ntfox-tone'] && !localStorage.theme"""), "drag on closed controls ignored")
+    page.locator("#themeToggle").hover()
+    page.mouse.down()
+    page.wait_for_timeout(570)
+    page.mouse.up()
+    drag("#palette-dial [data-tone=paper]", 128, 0)
+    check(page.evaluate("localStorage['ntfox-tone']==='iris' && !localStorage.theme"),
+          "mouse hold, release, drag to last color")
+    page.keyboard.press("Escape")
+    check(page.evaluate("document.activeElement.id==='themeToggle'"), "focus returns to appearance")
+    page.keyboard.press("Shift+Enter")
+    page.keyboard.press("ArrowRight")
+    check(page.evaluate("localStorage['ntfox-tone']==='paper' && document.activeElement.dataset.tone==='paper'"),
+          "keyboard palette wraps")
+    page.click("#system-mode")
+    check(page.evaluate("localStorage.theme==='light'"), "lock current appearance")
+    page.click("#system-mode")
+    check(page.evaluate("localStorage.theme==='system'"), "restore system appearance")
+    page.press("#bgm-button", "Shift+Enter")
+    page.wait_for_function("Number.isFinite(testPlayer.duration)")
+    check(page.locator("#palette-dial").is_hidden() and page.evaluate("document.activeElement.id==='jog'"),
+          "only tape open and jog focused")
+    page.keyboard.press("PageUp")
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-5)<.5")
+    drag("#jog", -35, 0)
+    page.wait_for_function("!testPlayer.seeking && testPlayer.currentTime===0")
+    page.keyboard.press("Escape")
+    check(page.evaluate("document.activeElement.id==='bgm-button' && testPlayer.paused"),
+          "keyboard seek and mouse rewind clamp at start, Escape returns to music")
     page.press("#bgm-button", "End")
     page.press("#bgm-button", "ArrowLeft")
     check(page.evaluate("testPlayer.volume===.95 && testPlayer.paused"), "keyboard volume")
@@ -215,16 +265,16 @@ def desktop(page, base):
     page.evaluate("scrollTo({top:1200,behavior:'instant'})")
     page.wait_for_selector("aside a:visible")
     page.wait_for_timeout(650)
-    for mode in ("light", "dark"):
+    for mode in ("dark", "light"):
         page.press("#themeToggle", "Enter")
         for tone in ("paper", "pine", "tide", "iris"):
             check(page.evaluate("""([mode,tone])=>document.documentElement.dataset.tone===tone &&
               (document.documentElement.dataset.theme||'light')===mode""", [mode, tone]),
                   "via keyboard " + mode + " " + tone)
             page.wait_for_timeout(100)
-            ratios = page.evaluate(CONTRAST, ["aside a", ".markdown-content p", "#search-button", "#studio .face", "#studio .meter"])
+            ratios = page.evaluate(CONTRAST, ["aside a", ".markdown-content p", "#search-button", "#themeToggle", "#bgm-button"])
             check(min(ratios[:2]) >= 4.5 and min(ratios[2:]) >= 3,
-                  f"{mode} {tone} contents/body/search/dial/meter " + str([round(v,2) for v in ratios]))
+                  f"{mode} {tone} contents/body/search/appearance/music " + str([round(v,2) for v in ratios]))
             page.press("#themeToggle", "ArrowRight")
 
 

@@ -3,50 +3,20 @@
 import { baseUrl } from '@utils/urlUtils'
 const src = baseUrl('/music/intro-another-line.mp3');
 ---
-<div class="relative" id="bgm-wrap" data-src={src}>
-  <button id="bgm-button" type="button" aria-pressed="false" aria-label="背景音乐"
-    aria-describedby="music-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End M">
-    <span class="record" aria-hidden="true"><i></i></span>
-  </button>
-</div>
+<button id="bgm-button" data-src={src} type="button" aria-pressed="false" aria-label="背景音乐"
+  aria-expanded="false" aria-controls="tape-deck" aria-describedby="music-help"
+  aria-keyshortcuts="Shift+Enter ArrowLeft ArrowRight ArrowUp ArrowDown Home End M">
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+    <path class="note" d="M10 4 21 2v14a3.6 3.6 0 1 1-2-3.22V7L10 8.6V18a3.6 3.6 0 1 1-2-3.22V4.4Z"/>
+    <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+  </svg>
+</button>
 
 <!-- 背景层：z-index -1，配合 html.bgm-on 让 body 背景透明后可见 -->
 <div id="bgm-bg" aria-hidden="true"></div>
 
 <style>
-  #bgm-button {
-    --level:25%;
-    background:conic-gradient(from 215deg, var(--link-color) calc(var(--level)*.8), var(--track) 0 80%, transparent 0);
-  }
-  .record {
-    display:grid;place-items:center;
-    background:
-      repeating-radial-gradient(circle, transparent 0 1px,#fff1 1px 1.5px,#0002 1.5px 2px),
-      repeating-conic-gradient(from -24deg,#19191b 0deg 45deg,#616369 71deg,#242425 95deg,#121214 180deg);
-    box-shadow:inset 0 0 0 1px #121215,0 1px 2px #0004;
-  }
-  .record i {
-    display:grid;place-items:center;width:54%;aspect-ratio:1;border-radius:50%;
-    color:var(--bg-color);background:var(--link-color);box-shadow:0 0 0 1px #000;
-  }
-  .record i::after {
-    content:'';border-left:6px solid;border-block:4px solid transparent;margin-left:2px
-  }
-  [aria-pressed=true] .record i::after {
-    border:0;border-inline:2px solid;width:6px;height:8px;margin:0
-  }
-  [data-muted] .record::after {
-    content:'';position:absolute;bottom:1px;right:0;width:11px;height:11px;border-radius:50%;
-    background:linear-gradient(135deg,#a52717 41%,white 42% 58%,#a52717 59%);outline:1px solid white
-  }
-  @media(prefers-reduced-motion:no-preference) {
-    [aria-pressed=true] .record::before {
-      content:'';position:absolute;inset:2px;border-radius:50%;
-      background:radial-gradient(circle at 50% 94%,white 1px,transparent 1.6px);
-      animation:revolve 3.6s linear infinite
-    }
-    @keyframes revolve {to {transform:rotate(1turn)}}
-  }
+  [aria-pressed=false] .pause, [aria-pressed=true] .note {display:none}
   #bgm-bg {
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: center / cover no-repeat;
@@ -65,14 +35,13 @@ const src = baseUrl('/music/intro-another-line.mp3');
 
 <script>
   import { connectStudio } from './control/studio'
-  const wrap = document.getElementById('bgm-wrap');
   const btn = document.getElementById('bgm-button');
   const bg = document.getElementById('bgm-bg');
-  if (wrap && btn && bg && !wrap.dataset.ready) {
-    wrap.dataset.ready = '1';
+  if (btn && bg && !btn.dataset.ready) {
+    btn.dataset.ready = '1';
     // 挪到 body 直系（页面有 isolate 堆叠上下文，留在 header 里会被挡住）
     if (bg.parentElement !== document.body) document.body.prepend(bg);
-    const audio = new Audio(wrap.dataset.src || '');
+    const audio = new Audio(btn.dataset.src || '');
     audio.loop = true;
     connectStudio(audio, btn)
     audio.preload = 'none';

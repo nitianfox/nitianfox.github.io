@@ -1,50 +1,165 @@
 ---
 import ThemeIcon from './ThemeIcon.astro'
 import MusicPlayer from '../MusicPlayer.astro'
+
+const colors = [
+  ['paper', '暖纸', 'Paper', '#c88957'], ['pine', '松林', 'Pine', '#508468'],
+  ['tide', '海盐', 'Tide', '#5287b1'], ['iris', '暮紫', 'Dusk', '#9576ae'],
+]
 ---
-<div id="studio">
+<div class="unit" id="studio">
   <ThemeIcon />
-  <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
-  <MusicPlayer />
   <span class="sr-only" id="theme-help"></span>
+  <div id="palette-dial" class="tray palette" role="group" hidden>
+    <div class="rim">
+      <div class="graduations" aria-hidden="true"></div>
+      <div class="needle" aria-hidden="true"></div>
+      {colors.map(([id,zh,en,color],i) =>
+        <button type="button" data-tone={id} data-zh={zh} data-en={en} aria-label={zh}
+          style={{'--chip':color,'--angle':(60-i*40)+'deg'}}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M3 8l3.5 3.5L13 5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>)}
+    </div>
+    <span id="tone-name" role="status"></span>
+    <button id="system-mode" type="button" aria-pressed="false"></button>
+  </div>
+</div>
+<div class="unit">
+  <MusicPlayer />
   <span class="sr-only" id="music-help"></span>
-  <span id="studio-status" role="status" aria-atomic="true"></span>
+  <div id="tape-deck" class="tray deck" role="group" hidden>
+    <div class="cassette">
+      <div class="window" aria-hidden="true">
+        <i class="spool"></i>
+        <span class="clock">0:00</span>
+        <i class="spool"></i>
+      </div>
+      <div class="volume-row">
+        <button id="mute-button" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M3 9v6h4l6 5V4L7 9Z"/>
+            <g stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round">
+              <path class="sound" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+              <path class="silent" d="M16 10l5 5m0-5-5 5"/>
+            </g>
+          </svg>
+        </button>
+        <input id="bgm-volume" type="range" min="0" max="100" value="25" />
+        <span id="level"></span>
+      </div>
+    </div>
+    <div class="transport">
+      {[-10,10].map(seconds =>
+        <button type="button" data-skip={seconds}>
+          <svg width="18" height="14" viewBox="0 0 18 14" fill="currentColor" aria-hidden="true">
+            <path d="M1 1v12l8-6zm8 0v12l8-6z"/>
+          </svg>
+          <span>{seconds>0?'+10':'−10'}</span>
+        </button>)}
+      <div id="jog" role="slider" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0">
+        <div class="wheel" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
 </div>
 <style>
-  #studio {
-    --track:color-mix(in srgb,var(--text-color) 16%,var(--bg-color));
-    position:relative;display:flex;align-items:center;gap:5px;padding:0 2px;
-    border-radius:24px;background:var(--bg-color);color:var(--text-color);
-    box-shadow:0 0 0 1px var(--button-border-color), inset 0 1px 4px #150e061c
+  .unit {position:relative;flex:none}
+  .unit > :global(button) {
+    display:grid;place-items:center;width:40px;height:40px;color:inherit;
+    border:1px solid var(--button-border-color);border-radius:.5rem;
+    cursor:pointer;touch-action:manipulation;user-select:none;-webkit-touch-callout:none
   }
-  #studio :global(button) {
-    position:relative;display:grid;place-items:center;
-    width:36px;height:36px;border-radius:50%;touch-action:pan-y pinch-zoom;
-    user-select:none;-webkit-touch-callout:none;cursor:ew-resize
+  .unit > :global(button:is(:hover,[aria-expanded=true])) {background:var(--button-hover-color)}
+  .unit :global(svg) {pointer-events:none}
+  @media(max-width:420px){.unit > :global(button){width:36px}}
+  @media(max-width:306px){.unit > :global(button){width:32px}}
+  .tray {
+    position:absolute;z-index:5;top:calc(100% + 9px);
+    left:calc(50% + var(--shift,0px));translate:-50% 0;
+    width:224px;font:500 13px/1.3 var(--ui-font);white-space:nowrap;
+    user-select:none;-webkit-touch-callout:none;
+    filter:drop-shadow(0 7px 11px #130f0726);
+    transform-origin:calc(50% - var(--shift,0px)) 0
   }
-  #studio :global(button::after) {position:absolute;content:'';inset:-3px;border-radius:50%}
-  #studio :global(button > span) {position:relative;width:calc(100% - 5px);aspect-ratio:1;border-radius:50%;pointer-events:none}
-  .meter {display:flex;gap:2px;height:16px;align-items:center;color:var(--link-color)}
-  .meter i {height:5px;width:2px;border-radius:2px;background:currentColor}
-  .meter i:nth-child(2) {height:10px}
-  #studio-status {
-    position:absolute;top:calc(100% + 9px);right:-2rem;pointer-events:none;
-    color:var(--text-color);background:var(--surface);box-shadow:0 4px 16px #14121e12;
-    font:500 .8rem/1.5 var(--ui-font);border:1px solid var(--button-border-color);
-    padding:.36rem .78rem;border-radius:1rem;opacity:0;transform:translateY(-4px);
-    width:max-content;max-width:min(15rem,70vw);white-space:normal;text-align:center
+  .tray::before {
+    content:'';position:absolute;left:calc(50% - var(--shift,0px));top:-4px;
+    width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:inherit;z-index:-1
   }
-  #studio-status.show {opacity:1;transform:none}
+  .tray button {cursor:pointer;touch-action:manipulation}
   @media(prefers-reduced-motion:no-preference){
-    #studio-status,#studio :global(button) {transition:opacity .16s,transform .16s}
-    #studio :global(button:active) {transform:scale(.94)}
-    #studio:has([aria-pressed=true]:not([data-muted])) .meter i {animation-name:pulse;animation-duration:.85s;animation-iteration-count:infinite;animation-direction:alternate}
-    #studio .meter i:nth-child(2) {animation-delay:-.45s}
-    #studio .meter i:last-child {animation-delay:-.25s}
-    @keyframes pulse {0%{transform:scaleY(.6)} 60%{transform:scaleY(1.2)} 100%{transform:scaleY(1.6)}}
+    .tray:not([hidden]) {animation:unfold .24s cubic-bezier(.2,.85,.26,1.14)}
+    .needle {transition:transform .22s ease}
+    @keyframes unfold {from {opacity:0;transform:scale(.68,.25)}}
   }
-  @media(width < 307px) {
-    #studio {gap:3px}
-    .meter {gap:1px}
+  .palette {
+    height:132px;border-radius:12px 12px 116px 116px;
+    background:linear-gradient(160deg,var(--surface),var(--bg-color) 72%,var(--button-hover-color));
+    border:1px solid var(--button-border-color);color:var(--text-color);
+    box-shadow:inset 0 1px 1px #fff4,inset 0 -2px 2px #0001
   }
+  .rim {position:absolute;inset:0;touch-action:none;cursor:ew-resize}
+  .graduations {
+    position:absolute;inset:16px 4px 4px;border-radius:0 0 110px 110px;
+    background:repeating-conic-gradient(from 1deg at 50% 0,currentColor 0 .6deg,transparent .7deg 4deg);
+    mask:radial-gradient(circle at 50% 0,transparent 97px,#000 98px);opacity:.6
+  }
+  .needle {position:absolute;top:16px;left:calc(50% - 1.5px);height:106px;width:3px;transform-origin:50% 0;
+    transform:rotate(var(--turn));background:linear-gradient(transparent 90%,var(--text-color) 90%)}
+  .rim button {
+    position:absolute;left:calc(50% - 23px);top:-7px;width:46px;height:46px;
+    transform:rotate(var(--angle)) translateY(75px) rotate(calc(-1 * var(--angle)));
+    display:grid;place-items:center;border-radius:50%;touch-action:none
+  }
+  .rim button::before {
+    position:absolute;content:'';inset:6px;border-radius:50%;background:var(--chip);
+    box-shadow:0 1px 2px #0003,inset 0 1px 2px #fff6,inset 0 -2px 2px #0003
+  }
+  .rim button[aria-pressed=true]::before {outline:1px solid currentColor;outline-offset:3px}
+  .rim svg {position:relative;opacity:0;filter:drop-shadow(0 1px 1px #0005)}
+  .rim [aria-pressed=true] svg {opacity:1}
+  #tone-name,#system-mode {position:absolute;left:50%;transform:translateX(-50%)}
+  #tone-name {top:10px;font-weight:650;pointer-events:none}
+  #system-mode {top:30px;height:33px;padding:0 8px;border-radius:15px;font-size:12px;color:var(--text-color-70)}
+  #system-mode[aria-pressed=true] {color:var(--link-color);background:var(--button-hover-color)}
+  .deck {
+    border-radius:11px 11px 16px 16px;background:#252525;color:#fff;
+    box-shadow:inset 0 0 0 1px #0d0e0e,inset 0 2px 2px #fff5;
+    padding:6px
+  }
+  .cassette {background:linear-gradient(155deg,#f6f0dc,#d5d0c0);color:#24231d;border-radius:6px;padding:8px 8px 0}
+  .window {
+    border-radius:5px;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(#121313,#333436);color:#faf4dd;
+    padding:5px 12px;box-shadow:inset 0 2px 4px #000,0 1px #fff9;border-bottom:3px solid #c96339
+  }
+  .spool {
+    width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle,#191a1b 0 5px,transparent 5.5px 9px,#e6deca 9.5px),
+      repeating-conic-gradient(#e6deca 0 20deg,#161719 21deg 60deg);
+    box-shadow:0 0 0 3px #111,0 0 0 4px #ffffff20;
+    transform:rotate(var(--spin,0deg))
+  }
+  .clock {font:600 13px var(--nt-mono);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .volume-row,.transport {display:flex;align-items:center;justify-content:space-between}
+  .volume-row {gap:6px;height:38px}
+  #mute-button {width:34px;height:34px;display:grid;place-items:center;border-radius:4px}
+  #mute-button[aria-pressed=true] .sound,#mute-button[aria-pressed=false] .silent {display:none}
+  #bgm-volume {min-width:0;flex:1;height:32px;accent-color:#37362e;cursor:pointer}
+  #level {min-width:35px;text-align:right;font:600 12px var(--nt-mono)}
+  .transport {position:relative;height:62px}
+  .transport button {width:44px;height:46px;display:grid;place-items:center;align-content:center;gap:4px;
+    border-radius:6px;background:linear-gradient(#454546,#282828);box-shadow:inset 0 1px #fff2,0 2px 2px #0008;font:500 11px var(--nt-mono)}
+  .transport button:active {transform:translateY(1px)}
+  [data-skip="-10"] svg {transform:scaleX(-1)}
+  #jog {position:absolute;left:50%;top:0;translate:-50% 0;overflow:hidden;width:112px;height:56px;
+    touch-action:none;cursor:ew-resize;border-radius:0 0 56px 56px;background:#141414}
+  .wheel {position:absolute;inset:-52px 4px 4px;border-radius:50%;transform:rotate(var(--spin,0deg));
+    background:radial-gradient(circle at 50% 50%,#151515 0 12%,#494949 13% 48%,#292929 49% 57%,transparent 58%),
+      repeating-conic-gradient(#a8a79e 0 1.5deg,#292929 2deg 5deg);
+    box-shadow:inset 0 0 0 1px #0007;pointer-events:none}
+  .wheel::after {content:'';position:absolute;width:5px;height:5px;bottom:20%;left:48%;border-radius:50%;background:#f6b476}
+  #jog:focus-visible,.transport button:focus-visible {outline-color:white}
+  .volume-row :focus-visible {outline-color:#282828}
 </style>
