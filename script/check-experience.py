@@ -422,6 +422,62 @@ def light_archive(page, base):
     check(page.evaluate("document.documentElement.style.overflow!=='hidden'"), "paired work opens with scrolling enabled")
 
 
+def plates(page, base):
+    phone = page.viewport_size["width"] < 768
+
+    def activate(item):
+        item.scroll_into_view_if_needed()
+        item.tap() if phone else item.press("Enter")
+
+    prefix = "" if phone else "/en"
+    load(page, base + prefix + "/works/")
+    page.wait_for_selector("[data-plate] [data-crop]:visible")
+    items = page.locator("[data-plate]")
+    check(items.count() == 3 and page.locator(".work-card").count() == 60,
+          "three plates within the original selection")
+    for work, file in [("04-35", "03"), ("daily-04", "01"), ("01-09", "02")]:
+        plate = page.locator(f'[data-plate="{work}"]')
+        target = plate.locator(f'[data-file="{file}"]')
+        activate(target)
+        plate.locator(f'[data-file="{file}"][aria-pressed=true]').wait_for()
+        link = plate.locator("a.view")
+        expected = f"{base}{prefix}/blog/works/{work}/?view={file}"
+        check(link.evaluate("el => el.href") == expected and
+              link.locator("img").last.get_attribute("src") == target.get_attribute("data-src"),
+              work + " carries selected image into project link")
+        crop = plate.locator("[data-crop]")
+        height = link.bounding_box()["height"]
+        activate(crop)
+        page.wait_for_function("""id=>getComputedStyle(document.querySelector(
+            '[data-plate="'+id+'"] .view img:last-of-type')).transform !== 'none'""", arg=work)
+        check(crop.get_attribute("aria-pressed") == "true" and link.bounding_box()["height"] == height,
+              work + " magnifies without reflow")
+        activate(crop)
+        check(crop.get_attribute("aria-pressed") == "false", work + " full view restored")
+    activate(link)
+    page.wait_for_url(expected)
+    page.wait_for_selector('html:not(.is-changing) .angles [data-file="02"][aria-pressed=true]')
+    frame = page.locator('[data-angles] .view[aria-haspopup=dialog]')
+    activate(frame)
+    page.wait_for_selector("#momo-lightbox:modal")
+    page.wait_for_function("document.querySelector('#lb-img').naturalWidth>0")
+    check(page.locator("#lb-img").get_attribute("src") ==
+          page.locator('.angles [data-file="02"]').get_attribute("data-src"), "board opens at sketch 6")
+    page.keyboard.press("Escape")
+    page.locator("#momo-lightbox").wait_for(state="hidden")
+    activate(page.locator("[data-next-work]"))
+    page.wait_for_url(base + prefix + "/blog/works/pack-2024/")
+    page.wait_for_selector("html:not(.is-changing) .work-heading")
+    check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "next project in same category")
+    activate(page.locator(".work-heading nav a").first)
+    page.wait_for_selector("html:not(.is-changing) #cat-平面")
+    page.wait_for_function("""() => {
+        const top = document.getElementById('cat-平面').parentElement.getBoundingClientRect().top
+        return top >= 70 && top < 150
+    }""")
+    check(True, "category heading below fixed navigation")
+
+
 def stress(page, base):
     for path in ("/", "/en/works/", "/blog/works/02-17/"):
         load(page, base + path)
@@ -459,6 +515,7 @@ def main():
             if fn in (desktop, mobile):
                 gallery(page, base)
                 light_archive(page, base)
+                plates(page, base)
             page.close()
         browser.close()
     check(not errors, "no page errors " + str(errors[:3]))

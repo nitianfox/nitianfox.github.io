@@ -11,14 +11,14 @@ export async function reveal(
     await next.decode()
   } catch {
     if (pending.get(frame) === next) {
-      const status = frame.closest('[data-scenes], [data-angles]')?.querySelector('[data-load-error]')
+      const status = frame.closest('[data-scenes], [data-angles], [data-plate]')?.querySelector('[data-load-error]')
       if (status) status.textContent = document.documentElement.lang === 'en'
         ? 'Could not load this image. Try again.' : '图片未加载，请重试。'
     }
     return
   }
   if (!frame.isConnected || pending.get(frame) !== next) return
-  const status = frame.closest('[data-scenes], [data-angles]')?.querySelector('[data-load-error]')
+  const status = frame.closest('[data-scenes], [data-angles], [data-plate]')?.querySelector('[data-load-error]')
   if (status) status.textContent = ''
   const old = frame.querySelector('img:last-of-type')
   old?.setAttribute('aria-hidden', 'true')

@@ -21,13 +21,14 @@ interface Props {
     /** 传 true 时带上 data-sort-grid，全部作品区的「按时间/按权重」才会作用于它 */
     sortable?: boolean
     boards?: boolean
+    companions?: boolean
     priority?: boolean
 }
-const { works, lang, sortable = false, boards = false, priority = false } = Astro.props
+const { works, lang, sortable = false, boards = false, companions = false, priority = false } = Astro.props
 const Heading = sortable ? 'h4' : 'h3'
 ---
 
-<div class:list={['work-grid', { boards }]} data-sort-grid={sortable ? '' : undefined}>
+<div class:list={['work-grid', { boards, companions }]} data-sort-grid={sortable ? '' : undefined}>
     {works.map((work, index) => {
         // 合集使用归属于它的四块展板，避免与同一排的单项作品重复。
         const collection = boards ? boardData.items.filter(item => item.from === work.id).slice(0, 4) : []
@@ -123,6 +124,17 @@ const Heading = sortable ? 'h4' : 'h3'
         flex-wrap: wrap;
         gap: .15rem .85rem;
         font-variant-numeric: tabular-nums;
+    }
+    @media (width >= 48rem) {
+        .companions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+        .companions .work-card:only-child {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .companions .work-card:only-child .copy { padding: 0; }
     }
     @media (width < 56rem) {
         .boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

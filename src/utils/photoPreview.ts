@@ -22,7 +22,7 @@ async function preview(src: string): Promise<Preview> {
     const image = contentImages[key]
     const original = baseUrl(src)
     if (!image) return { src: original }
-    const [published, article] = await Promise.all([readFile(join('public', src)), readFile(image.fsPath)])
+    const [published, article] = await Promise.all([readFile(join('public', src)), readFile(join(process.cwd(), key))])
     if (!published.equals(article)) return { src: original }
     const optimized = await getImage({ src: image, format: 'webp', width: 800 })
     return { src: optimized.src, width: Number(optimized.attributes.width), height: Number(optimized.attributes.height) }

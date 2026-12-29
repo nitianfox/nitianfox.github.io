@@ -1,5 +1,11 @@
 // 每项依次为图片文件名（省略 .jpg）、中文标签和英文标签。
 export const sets = {
+  '04-35': [
+    ['cover','封面','Cover'], ['01','静帧 01','Still 01'], ['02','静帧 02','Still 02'],
+    ['03','静帧 03','Still 03'], ['04','静帧 04','Still 04'],
+  ],
+  'daily-04': [['cover','正面斜视','Front angle'], ['01','俯视','Top view']],
+  '01-09': [['cover','总板','Board'], ['01','图 4.2 · 方案二','Fig. 4.2 · Sketch 2'], ['02','图 4.6 · 方案六','Fig. 4.6 · Sketch 6']],
   'power-wallet': [
     ['cover','成品','Final'], ['01','三视图','Views'], ['03','支架','Stand'], ['07','桌面','Desk'], ['10','灰模','Clay'],
   ],
@@ -18,6 +24,18 @@ export function isViewSet(id: string): id is ProjectId {
 
 type Note = [title: string, question: string, observation: string]
 export const notes: Record<ProjectId, { zh: Note, en: Note }> = {
+  '04-35': {
+    zh: ['电泳线产线动画', '三台龙门行车如何接力？', '连续推轨镜头跟随工件移动。对照静帧，沿着轨道看工件何时入槽，再看画面上方的工序和时间。'],
+    en: ['Electrocoating line', 'How do three gantry cranes hand off a load?', 'A tracking shot follows the workpiece. Compare the stills to see where it enters the bath, then check the process and time above the line.'],
+  },
+  'daily-04': {
+    zh: ['球形桨叶飞行器', '桨叶怎样围绕球形机身展开？', '斜看机身，橙色警示标识和起落架勾出上下方向。换到俯视，四片弧形桨叶围着中央镜头和传感器环展开。'],
+    en: ['Spherical rotorcraft', 'How do the blades wrap around the body?', 'The orange markings and landing gear orient the front view. From above, four curved blades surround the central lens and sensor ring.'],
+  },
+  '01-09': {
+    zh: ['书式白酒包装', '取出酒瓶后，包装盒还能怎样使用？', '将两张草图与总板对照。扁形玻璃瓶嵌在书式盒体里，取出后，盒子仍可像书一样立在架上，露出带有主题图形的书背。'],
+    en: ['Book-shaped liquor box', 'What stays on the shelf after the bottle is removed?', 'Compare the two sketches with the board. The flat glass bottle fits inside a book-shaped box that can stand on its own, with the illustrated spine facing out.'],
+  },
   'power-wallet': {
     zh: ['磁吸充电宝卡包', '怎样看清卡包的厚度和边缘？', '单看正面很难判断。切到三视图看侧边的厚度，再对照灰模和成品，看看缝线与皮革纹理怎样改变边缘的观感。'],
     en: ['Magnetic power bank wallet', 'Which view best shows the thickness of the wallet?', 'The side view reveals thickness that the front hides. Compare the clay model with the final render to see how stitching and grain change the edges.'],

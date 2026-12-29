@@ -5,6 +5,7 @@ import { siteConfig, licenseConfig, profileConfig } from '@/config'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
 import Markdown from '@components/misc/Markdown.astro'
 import { isViewSet } from '@components/journal/views'
+import WorkHeading from '@components/journal/WorkHeading.astro'
 import Angles from '@components/journal/Angles.astro'
 import ImageModule from '@components/misc/ImageModule.astro'
 import FabMenu from '@components/control/FabMenu.astro'
@@ -99,7 +100,10 @@ const postJsonLd = articleJsonLd({
     markdownFont={true}
 >
     <div class="mx-auto w-full max-w-[var(--page-width)] py-8 md:mt-0 mt-18">
-        <div class="mb-8 md:mb-10 text-center">
+        {angleId ? <WorkHeading lang={currentLang} workId={angleId} title={entry.data.title}
+            date={formatFullDate(entry.data.pubDate,currentLang)} category={entry.data.category}
+            words={remarkPluginFrontmatter.words || 0} minutes={remarkPluginFrontmatter.minutes || 0}/>
+        : <div class="mb-8 md:mb-10 text-center">
             <h1 class="font-bold text-2xl sm:text-3xl leading-snug text-balance mb-2 pt-2 text-[var(--text-color)]">{ entry.data.title }</h1>
             <p class="flex flex-wrap items-center justify-center text-sm text-[var(--text-color-70)] mt-4">
                 <Icon name="fa6-solid:calendar-days" class="mr-2"></Icon>
@@ -121,7 +125,7 @@ const postJsonLd = articleJsonLd({
                     </p>
                 </div>
             </div>
-        </div>
+        </div>}
         {multiView ? <Angles id={angleId} lang={currentLang} detail priority/> : image && (
             <div class="cover overflow-hidden rounded-lg">
                 {/* 文章封面通常就是本页的 LCP 元素：优先加载 */}

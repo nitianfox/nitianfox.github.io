@@ -1,0 +1,60 @@
+---
+import { categories } from '@utils/workOrder'
+import { categoryPath, categoryLabel, categoryKey } from '@utils/categories'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
+import { getBlogEntrySort } from '@utils/contentUtils'
+import i18nit from '@i18n/translation'
+
+interface Props {
+  lang: string
+  workId: string
+  title: string
+  date: string
+  category?: string
+  words: number
+  minutes: number
+}
+const { lang, workId, title, date, category, words, minutes } = Astro.props
+const t = i18nit(lang)
+const url = (path:string) => getRelativeLocaleUrl(lang,path)
+const section = categories.find(c => c.works.some(w => w.id === workId))
+const published = new Set((await getBlogEntrySort(lang)).filter(p => !p.data.draft).map(p => p.id))
+const series = section?.works.filter(w => published.has(w.slug)) ?? []
+const index = series.findIndex(w => w.id === workId)
+const next = index >= 0 && series.length > 1 ? series[(index+1)%series.length] : null
+const number = (n:number) => String(n).padStart(2,'0')
+---
+<header class="work-heading">
+  <nav data-pagefind-ignore aria-label={lang==='en'?'Project sequence':'作品导航'}>
+    <a href={url('/works/') + (section ? '#cat-'+section.name : '')}>← {t("header.works")}</a>
+    <span>{workId}</span>
+    {next && <a data-next-work href={url('/blog/'+next.slug+'/')} title={next.title}
+      aria-label={(lang==='en'?'Next in this series, ':'同类下一件，')+next.title}>
+      <span>{number(index+1)} / {number(series.length)}</span>
+      {lang==='en'?'Next':'下一件'} →
+    </a>}
+  </nav>
+  <h1>{title}</h1>
+  <div class="facts">
+    <a class="category-tag" href={url(categoryPath(category))}>{categoryLabel(categoryKey(category), lang)}</a>
+    <span>{date}</span>
+    <span>{words} {t("pagecard.words")} · {minutes} {t("pagecard.minutes")}</span>
+  </div>
+</header>
+<style>
+  .work-heading {margin-bottom:1.5rem;font:400 .86rem/1.6 var(--ui-font);color:var(--text-color-70)}
+  nav,nav a,.facts {display:flex;align-items:center;gap:.25rem 1rem;flex-wrap:wrap}
+  nav {font:500 .8rem/1.4 var(--nt-mono);border-bottom:1px solid var(--button-border-color)}
+  nav a {min-height:44px;color:var(--link-color)}
+  nav [data-next-work] {margin-left:auto}
+  nav span {color:var(--text-color-70);overflow-wrap:anywhere}
+  a:hover {text-decoration:underline;text-underline-offset:4px}
+  a:focus-visible {outline:2px solid var(--link-color);outline-offset:2px}
+  h1 {font-size:clamp(1.5rem,3vw,2.2rem);font-weight:650;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere;color:var(--text-color);margin:1rem 0 .5rem}
+  .facts {font-variant-numeric:tabular-nums}
+  @media(width<32rem){
+    .work-heading {margin-top:-1rem;margin-bottom:1.1rem}
+    nav,nav a,.facts {column-gap:.65rem;font-size:.76rem}
+  }
+  @media(width<23rem){nav>a>span {display:none}}
+</style>

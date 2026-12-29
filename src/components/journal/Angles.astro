@@ -2,56 +2,102 @@
 import { getImage } from 'astro:assets'
 import { contentImages } from '@utils/contentImages'
 import { getRelativeLocaleUrl } from '@utils/urlUtils'
-
+import Arrow from './Arrow.astro'
 import { sets, notes, type ProjectId } from './views'
 
-interface Props {id: ProjectId, lang:string, priority?:boolean, detail?:boolean}
-const {id,lang,priority=false,detail=false} = Astro.props
+interface Props {
+  id: ProjectId
+  lang: string
+  priority?: boolean
+  detail?: boolean
+  plate?: { doneDate: string, weight: number }
+}
+const { id, lang, priority=false, detail=false, plate } = Astro.props
 const en = lang === 'en'
 const views = await Promise.all(sets[id].map(async ([file,zh,english])=>{
   const img = contentImages[`/src/content/blog/works/${id}/${file}.jpg`]
   const {src} = await getImage({src:img,width:Math.min(img.width,1200),format:'webp'})
-  return {src, label:en?english:zh}
+  const thumb = plate && await getImage({src:img,width:128,format:'webp'})
+  return {src, file, thumb:thumb?.src, width:img.width, height:img.height, label:en?english:zh}
 }))
 const [title, question, observation] = notes[id][en ? 'en' : 'zh']
 const Frame = detail ? 'div' : 'a'
+const url = getRelativeLocaleUrl(lang, '/blog/works/'+id+'/')
+const first = views[0]
 ---
-<figure data-angles data-pagefind-ignore>
-  <Frame class="view" href={detail ? undefined : getRelativeLocaleUrl(lang, '/blog/works/'+id+'/')}>
-    <img src={views[0].src} alt={title+' · '+views[0].label} width="1200" height="675"
-      decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}/>
-    {detail && <svg class="expand" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
-      <path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5" stroke="currentColor" stroke-width="1.8" fill="none" />
-    </svg>}
-  </Frame>
-  <div class="angles" role="group" aria-label={title} data-wait>
-    {views.map(({src,label},i)=><button type="button" data-src={src} aria-pressed={i===0} data-alt={title+' · '+label}>{label}</button>)}
+<figure data-angles={plate ? undefined : id} data-plate={plate ? id : undefined} data-pagefind-ignore>
+  <div class="plate-frame">
+    <Frame class="view" href={detail ? undefined : url} style={{'--ratio':first.width+'/'+first.height}}>
+      <img src={first.src} alt={title+' · '+first.label} width={first.width} height={first.height}
+        decoding="async" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'}/>
+      {detail && <svg class="expand" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+        <path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5" stroke="currentColor" stroke-width="1.8" fill="none" />
+      </svg>}
+    </Frame>
+    {plate && <div class="margin">
+      <span role="status" data-legend>01 / 0{views.length}　{first.label}</span>
+      <button type="button" data-crop hidden aria-pressed="false" aria-label={en?'Magnify detail':'放大局部'}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8"/><path class="plus" d="M10 6v8"/>
+        </svg>
+        <span>{en?'Detail':'局部'}</span><span>{en?'Full view':'全幅'}</span>
+      </button>
+    </div>}
   </div>
-  <span role="status" data-load-error></span>
+  <div class="index">
+    {plate && <a class="work-card" href={url} data-w={plate.weight} data-d={plate.doneDate}>
+      <div class="folio">{id}<time datetime={plate.doneDate}>{plate.doneDate}</time></div>
+      <h3>{title} <Arrow/></h3>
+      <p>{observation}</p>
+    </a>}
+    <div class={plate?'plate-strip':'angles'} role="group" aria-label={title} data-wait>
+      {views.map(({src,file,label,thumb},i)=><button type="button" data-src={src} data-file={file}
+        aria-pressed={i===0} data-alt={title+' · '+label} aria-label={label} title={plate?label:undefined}>
+        {thumb ? <img width="128" height="84" src={thumb} alt="" loading="lazy" decoding="async"/> : label}
+      </button>)}
+    </div>
+    <span role="status" data-load-error></span>
+  </div>
   {detail && <figcaption><strong>{question}</strong>{observation}</figcaption>}
 </figure>
 <script>
   import { registerPageInit } from '@utils/pageInit'
   import { reveal } from './reveal'
   registerPageInit(()=>{
-    document.querySelectorAll<HTMLElement>('[data-angles]').forEach(figure=>{
-      const buttons = figure.querySelectorAll<HTMLButtonElement>('button')
-      const group = figure.querySelector<HTMLElement>('.angles')!
-      if (!group.hasAttribute('data-wait')) return
+    document.querySelectorAll<HTMLElement>('[data-angles], [data-plate]').forEach(figure=>{
+      const group = figure.querySelector<HTMLElement>('[data-wait]')
+      if (!group) return
       group.removeAttribute('data-wait')
+      const buttons = Array.from(group.querySelectorAll('button'))
       const frame = figure.querySelector<HTMLElement>('.view')!
-      for (const button of buttons) {
+      const legend = figure.querySelector<HTMLElement>('[data-legend]')
+      const crop = figure.querySelector<HTMLButtonElement>('[data-crop]')
+      const url = frame.getAttribute('href')
+      if (crop) {
+        crop.hidden = false
+        crop.onclick = () => crop.setAttribute('aria-pressed', String(frame.classList.toggle('close-up')))
+      }
+      for (const [i,button] of buttons.entries()) {
         button.onclick = () => reveal(frame,button.dataset.src!,button.dataset.alt!,button,()=>{
           buttons.forEach(b=>b.setAttribute('aria-pressed', String(b===button)))
+          if (legend && url) {
+            legend.textContent = `0${i+1} / 0${buttons.length}　${button.title}`
+            figure.querySelectorAll('a').forEach(a=>a.setAttribute('href', i ? url+'?view='+encodeURIComponent(button.dataset.file!) : url))
+          }
         })
+      }
+      if (!url) {
+        const file = new URLSearchParams(location.search).get('view')
+        buttons.find((b,i)=>i>0 && b.dataset.file===file)?.click()
       }
     })
   })
 </script>
 <style>
+  .plate-frame,.index {min-width:0}
   figcaption {margin-top:1.2rem;color:var(--text-color-70);font:400 .95rem/1.9 var(--ui-font)}
   figcaption strong {display:block;font-size:1.08rem;color:var(--text-color);margin-bottom:.25rem}
-  .view {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:.4rem;background:var(--button-hover-color)}
+  .view {display:block;position:relative;overflow:hidden;aspect-ratio:var(--ratio);border-radius:.4rem;background:var(--button-hover-color)}
   .expand {display:none}
   .view[role=button] .expand {
     position: absolute;right: .65rem;bottom: .65rem;
@@ -61,11 +107,58 @@ const Frame = detail ? 'div' : 'a'
   }
   .view :global(img) {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--button-hover-color)}
   /* 初始 HTML 预留按钮行，组件脚本就绪前不可操作。 */
-  .angles[data-wait] {visibility:hidden}
+  [data-wait] {visibility:hidden}
   .angles {display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.65rem}
-  button {cursor:pointer;padding:.42rem .8rem;min-height:40px;min-width:40px;border-radius:.28rem;font:500 .83rem/1.5 var(--nt-mono);color:var(--text-color-70)}
+  button {cursor:pointer;padding:.42rem .8rem;min-height:44px;min-width:44px;border-radius:.28rem;font:500 .83rem/1.5 var(--nt-mono);color:var(--text-color-70)}
   button:hover {background:var(--button-hover-color)}
-  button[aria-pressed=true] {background:var(--text-color);color:var(--bg-color)}
-  @media(scripting:none){.angles[data-wait]{display:none}}
+  .angles button[aria-pressed=true] {background:var(--text-color);color:var(--bg-color)}
+  [data-plate] {
+    display:grid;align-items:center;gap:clamp(1.5rem,4vw,4rem);
+    grid-template-columns:minmax(0,1.95fr) minmax(17rem,1fr);
+    margin:2rem 0;padding-bottom:1.3rem;border-bottom:1px solid var(--button-border-color)
+  }
+  [data-plate="daily-04"] {grid-template-columns:minmax(17rem,1fr) minmax(0,1.7fr)}
+  [data-plate="daily-04"] .index {order:-1}
+  [data-plate="01-09"] {grid-template-columns:minmax(0,1.22fr) minmax(17rem,1fr)}
+  [data-plate] .plate-frame {position:relative}
+  [data-plate] .plate-frame::before, [data-plate] .plate-frame::after {
+    content:"";position:absolute;width:10px;height:10px;pointer-events:none;
+    border:solid var(--text-color-70)
+  }
+  [data-plate] .plate-frame::before {top:-6px;left:-6px;border-width:1px 0 0 1px}
+  [data-plate] .plate-frame::after {top:-6px;right:-6px;border-width:1px 1px 0 0}
+  [data-plate] .view {border-radius:2px}
+  .close-up :global(img) {transform:scale(1.85)}
+  [data-plate="01-09"] .close-up :global(img) {transform-origin:40% 65%}
+  @media(prefers-reduced-motion:no-preference){
+    [data-plate] .view :global(img){transition:transform .4s cubic-bezier(.23,.75,.25,1)}
+  }
+  .margin,.folio {display:flex;align-items:center;justify-content:space-between;gap:.65rem;color:var(--text-color-70);font:500 .77rem/1.6 var(--nt-mono)}
+  .margin {min-height:44px}
+  .folio {color:var(--link-color);letter-spacing:.07em}
+  .folio::before {content:"";width:1.4rem;border-top:2px solid}
+  .folio time {margin-left:auto;color:var(--text-color-70);letter-spacing:0}
+  [data-crop]:not([hidden]) {display:inline-flex;align-items:center;gap:.3rem;flex-shrink:0;padding-inline:.45rem}
+  [data-crop][aria-pressed=true] :is(.plus,span:first-of-type),[data-crop][aria-pressed=false] span:last-child {display:none}
+  .work-card {display:block;font-family:var(--ui-font);overflow-wrap:anywhere}
+  .work-card h3 {font-size:clamp(1.36rem,2.25vw,2rem);font-weight:650;line-height:1.35;letter-spacing:-.025em;margin:1rem 0 .85rem;text-wrap:balance}
+  .work-card :global(svg) {font-size:.68em;color:var(--link-color)}
+  .work-card:hover h3 {color:var(--link-color)}
+  .work-card p {font-size:.95rem;line-height:1.95;color:var(--text-color-70);text-wrap:pretty}
+  .plate-strip {display:flex;flex-wrap:wrap;gap:.38rem;margin-top:1.4rem}
+  .plate-strip button {padding:0 0 4px;border-bottom:2px solid transparent;border-radius:0;width:clamp(44px,17%,76px)}
+  .plate-strip img {width:100%;height:100%;aspect-ratio:1.45;object-fit:cover;border-radius:2px}
+  [data-plate="01-09"] .plate-strip button {width:min(29%,112px)}
+  [data-plate="daily-04"] .plate-strip button {width:min(40%,106px)}
+  .plate-strip button[aria-pressed=true] {border-color:var(--link-color)}
+  :is(button,a):focus-visible {outline:2px solid var(--link-color);outline-offset:3px}
+  @media(scripting:none){[data-wait]{display:none}}
+  @media(width<48rem){
+    figure[data-plate] {grid-template-columns:1fr;gap:0}
+    [data-plate="daily-04"] .index {order:0}
+    .index {display:flex;flex-direction:column}
+    .plate-strip {order:-1;margin:0 0 1rem}
+    .work-card h3 {margin:.55rem 0}
+  }
   @media(width<31rem){button{padding:.36rem .56rem;font-size:.78rem}.angles{gap:.18rem}}
 </style>

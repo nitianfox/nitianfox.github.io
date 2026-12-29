@@ -40,7 +40,8 @@ export function blogCoverUrl(contentPath: string, blogName: string): string {
 }
 
 export function getRelativeLocaleUrl(lang: string, path: string) : string { 
-    const prefixDefaultLocale = i18n.routing.prefixDefaultLocale;
+    if (!i18n) return baseUrl(path);
+    const prefixDefaultLocale = i18n.routing !== 'manual' && i18n.routing.prefixDefaultLocale;
     let p: string;
     if(prefixDefaultLocale) {
         p = joinUrl("/", lang, path);
