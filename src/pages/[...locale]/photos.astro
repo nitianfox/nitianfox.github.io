@@ -1,7 +1,10 @@
 ---
+import Finder from '@components/journal/Finder.astro'
+import { baseUrl } from '@utils/urlUtils'
 import { photoPreview } from '@utils/photoPreview'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
-import Cover from '@components/Cover.astro'
+import ContactStrip from '@components/journal/ContactStrip.astro'
+import LightRoom from '@components/journal/LightRoom.astro'
 import FabMenu from '@components/control/FabMenu.astro'
 import { siteConfig } from '@/config'
 import i18nit from '@i18n/translation'
@@ -34,7 +37,20 @@ function rows(images: typeof groups[number]['images']) {
 
 <MainPageLayout title={label + ' - ' + siteConfig.title} lang={currentLang} description={label + ' · ' + summary}>
     <div class="mx-auto w-full max-w-[var(--header-width)]">
-        <Cover title={label} subTitle={summary} />
+        <div class="page-heading photo-mast">
+            <div>
+                <h1>{label}</h1>
+                <p>{summary}</p>
+            </div>
+            <button class="archive-entry" type="button" data-room="random" aria-haspopup="dialog" disabled
+                aria-label={en?"Light archive · Shuffle photos":"光影档案室 · 随机发现一张"}>
+                <Finder/>{en?'Light archive':'光影档案室'}
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m5-6q2-3 4-3h3m-3-3 3 3-3 3"/>
+                </svg>
+            </button>
+        </div>
+        <ContactStrip lang={currentLang}/>
         {groups.map((g, groupIndex) => (
             <section class="mb-14">
                 <div class="flex items-baseline justify-between gap-4 mb-4 border-b border-[var(--button-border-color)] pb-2">
@@ -48,11 +64,14 @@ function rows(images: typeof groups[number]['images']) {
                             const ratio = preview.width && preview.height ? preview.width / preview.height : 1
                             const first = groupIndex === 0 && rowIndex === 0 && imageIndex === 0
                             return (
-                                <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}
-                                    style={{ '--ratio': ratio }}>
-                                    <img {...preview} alt={im.caption} decoding="async"
-                                        loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : 'auto'} />
-                                </a>
+                                <div class="photograph" style={{ '--ratio': ratio }}>
+                                    <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}>
+                                        <img {...preview} alt={im.caption} decoding="async"
+                                            loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : 'auto'} />
+                                    </a>
+                                    <button type="button" data-room={baseUrl(im.src)} aria-haspopup="dialog"
+                                      aria-label={en?`Full view · ${g.date} / ${g.images.indexOf(im)+1}`:`浏览大图 · ${im.caption}`} hidden><Finder/></button>
+                                </div>
                             )
                         })}
                     </div>
@@ -61,11 +80,24 @@ function rows(images: typeof groups[number]['images']) {
         ))}
     </div>
     <div slot="overlay">
+        <LightRoom lang={currentLang}/>
         <FabMenu showBackBottom={true} />
     </div>
 </MainPageLayout>
 
 <style>
+    .photo-mast {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;max-width:none;padding-bottom:1.35rem}
+    .photo-mast>div {display:flex;align-items:baseline;gap:1.2rem;flex-wrap:wrap}
+    .photo-mast p {margin:0;font-family:var(--nt-mono);font-size:.9rem}
+    .archive-entry:not([hidden]),.photograph button:not([hidden]) {display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;border-radius:3rem}
+    .archive-entry {gap:.72rem;font:550 .94rem var(--ui-font);padding:0 1.1rem;background:var(--text-color);color:var(--bg-color)}
+    .archive-entry:disabled {visibility:hidden}
+    .archive-entry:hover {background:var(--link-color)}
+    .photograph a {display:block;border-radius:inherit}
+    .photograph button {position:absolute;right:.8rem;bottom:.8rem;width:44px;color:white;background:#141412ae;backdrop-filter:blur(8px)}
+    .photograph button:hover {background:#141412}
+    .photograph button:focus-visible {outline-color:white}
+    @media(width<40rem){.photo-mast>div{display:grid;gap:.3rem;text-align:left}.photo-mast p{font-size:.76rem}.archive-entry{font-size:.83rem;gap:.45rem;padding:0 .8rem}}
     .photo-date {
         color: var(--text-color-70);
         font: 400 .84rem/1.6 var(--ui-font);
@@ -74,12 +106,12 @@ function rows(images: typeof groups[number]['images']) {
     }
     .photo-row { display: flex; gap: 1rem; align-items: center; }
     .photo-row + .photo-row { margin-top: 1rem; }
-    .photo-row a { flex: var(--ratio) 1 0; min-width: 0; border-radius: .5rem; }
+    .photograph { position:relative; flex: var(--ratio) 1 0; min-width: 0; border-radius: .5rem; }
     .photo-row img { width: 100%; height: auto; border-radius: inherit; }
-    .photo-row a:only-child { max-width: min(800px, calc(40rem * var(--ratio))); margin: auto; }
+    .photograph:only-child { max-width: min(800px, calc(40rem * var(--ratio))); margin: auto; }
     .photo-row a:is(:hover, :focus-visible) { outline: 2px solid var(--link-color); outline-offset: 3px; }
     @media (width < 40rem) {
         .photo-row { display: grid; }
-        .photo-row a:only-child { width: 100%; }
+        .photograph:only-child { width: 100%; }
     }
 </style>

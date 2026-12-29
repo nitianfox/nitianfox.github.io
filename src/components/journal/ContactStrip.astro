@@ -1,0 +1,76 @@
+---
+import { frames } from './frames'
+import { scenes } from './scenes'
+import Finder from './Finder.astro'
+import { getImage } from 'astro:assets'
+import { contentImages } from '@utils/contentImages'
+import { sets } from './views'
+
+const { lang, paired = false } = Astro.props
+const en = lang === 'en'
+const roll = await frames(lang)
+const series = roll.filter(f=>f.first)
+const number = (i:number)=>String(i).padStart(2,'0')
+const items = paired ? await Promise.all(scenes.map(async ([slug,,,,id])=>{
+  const frame = series.find(f=>f.slug===slug)
+  if (!frame) return
+  const {src} = await getImage({src:contentImages['/src/content/blog/works/'+id+'/'+sets[id][0][0]+'.jpg'],
+    width:144,height:96,format:'webp',fit:'cover'})
+  return {...frame,work:src}
+})) : series.map(f=>({...f,work:''}))
+---
+<div class:list={['proofs',{paired}]} data-pagefind-ignore>
+  {paired && <div class="proof-head">
+    <h2><Finder pair/>{en?'Photo & design':'光影对照'}</h2>
+    <span>{en?'Light archive':'光影档案室'}　/　{number(items.length)}</span>
+  </div>}
+  <div class="rail" role="group" aria-label={en?'Open in light archive':'在光影档案室打开'}>
+    {items.map((f,i)=>f && <button type="button" aria-haspopup="dialog" data-room={f.slug} data-compare={paired||undefined}
+          aria-label={paired?f.title+' · '+f.pairing?.title:f.title+' · '+f.date} disabled>
+      <span class="pair">
+        <img src={f.thumb} alt="" width="144" height="96" decoding="async" loading={paired?'lazy':'eager'} fetchpriority="low" />
+        {paired && <img src={f.work} alt="" width="144" height="96" decoding="async" loading="lazy"/>}
+      </span>
+      <span class="index"><i>{number(i+1)}</i>{paired ? f.title : ''}</span>
+    </button>)}
+  </div>
+</div>
+<style>
+  .proofs {margin:0 auto 2.5rem;min-width:0}
+  .proofs.paired {margin:0 auto 3rem}
+  .proof-head,.proof-head h2,.index,.pair {display:flex;align-items:center;gap:.6rem}
+  .proof-head {justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap}
+  .proof-head h2 {font:650 1.22rem var(--nt-mono)}
+  .proof-head h2 :global(svg) {color:var(--link-color)}
+  .proof-head span {color:var(--text-color-70);font:500 .8rem var(--nt-mono);letter-spacing:.04em}
+  .rail {display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+    scrollbar-width:thin;scrollbar-color:var(--link-color) transparent;padding:.7rem .85rem .55rem;
+    color:#f8f1e6;background:#22211e;border-radius:6px}
+  button {cursor:pointer;min-width:74px;flex:1 0 0;scroll-snap-align:center}
+  button:disabled {visibility:hidden}
+  button:focus-visible {outline:2px solid #ffc891;outline-offset:1px}
+  button::before {display:block;content:'';height:4px;margin-bottom:7px;background:repeating-linear-gradient(90deg,#88837a 0 6px,transparent 6px 11px)}
+  button:hover::before {background:#ffc891}
+  .pair {gap:3px;overflow:hidden}
+  .pair img {width:100%;aspect-ratio:1.5;object-fit:cover;background:#35332e;transition:transform .3s}
+  .paired .rail {gap:1rem;padding:0;background:none;color:inherit}
+  .paired button {min-width:165px}
+  .paired button::before{display:none}
+  .paired button:focus-visible{outline-color:var(--link-color);outline-offset:-2px}
+  .paired .pair {border-radius:.28rem}
+  .paired .pair img {width:calc(50% - 1.5px);aspect-ratio:1.25}
+  .index {justify-content:center;margin-top:.45rem;font:500 .72rem/1.4 var(--nt-mono);letter-spacing:.08em}
+  .paired .index {justify-content:flex-start;font-size:.88rem}
+  .index i {font-style:normal;color:#e7d5be}
+  .paired .index i {font-size:.75rem;color:var(--link-color)}
+  @media(hover:hover) and (prefers-reduced-motion:no-preference) {button:hover img{transform:scale(1.04)}}
+  @media(width<46rem) {
+    .proofs {margin-bottom:1.7rem}
+    .paired .rail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+    .paired button {min-width:0}
+    .paired .pair img {aspect-ratio:1}
+    .proof-head span {font-size:.74rem}
+    .rail {padding:.65rem}
+  }
+  @media(scripting:none){.proofs {display:none}}
+</style>

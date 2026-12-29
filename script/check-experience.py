@@ -348,6 +348,80 @@ def gallery(page, base):
     dialog.wait_for(state="hidden")
 
 
+def light_archive(page, base):
+    phone = page.viewport_size["width"] < 768
+    dialog = page.locator("#light-room")
+    photo = dialog.locator(".negative img")
+    def activate(selector):
+        target = page.locator(selector).first
+        if phone:
+            target.tap()
+        else:
+            target.press("Enter")
+
+    load(page, base + "/")
+    page.click('[data-frame="1"]')
+    entry = '.enter-room[data-room="photo-230812"]'
+    page.wait_for_selector(entry)
+    check(not dialog.locator(".film img[src]").count(), "no archive thumbnails fetched before opening")
+    activate(entry)
+    photo.wait_for()
+    check("photo-230812/" in photo.get_attribute("src"), "archive follows the journal selection")
+    activate("#light-room [data-pair]")
+    dialog.locator(".print-pair img").wait_for()
+    check(dialog.locator("[data-design]").get_attribute("href").endswith("/blog/works/02-15/"),
+          "pond is paired with the tea hills")
+    if phone:
+        gesture(page.context.new_cdp_session(page), 260, 210, -132, 4)
+    else:
+        page.keyboard.press("ArrowRight")
+    dialog.locator('.negative img[src$="photo-230812/02.jpg"]').wait_for()
+    if phone:
+        photo.tap()
+    else:
+        activate("#light-room [data-full]")
+    check(dialog.locator(".film").is_hidden() and dialog.locator(".legend").is_hidden(),
+          "full view keeps the photo and hides the strip")
+    activate("#light-room [data-full]")
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="hidden")
+    check(page.locator(entry).evaluate("el=>el===document.activeElement"), "archive restores journal focus")
+
+    load(page, base + "/en/photos/")
+    target = 'button[data-room$="photo-260302/05.jpg"]'
+    page.locator(target).evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+    start = page.evaluate("scrollY")
+    activate(target)
+    photo.wait_for()
+    check(dialog.get_attribute("aria-label") == "Light archive" and
+          photo.get_attribute("src").endswith("photo-260302/05.jpg") and
+          dialog.locator("[data-article]").get_attribute("href").endswith("/en/blog/photo-260302/"),
+          "English photo opens at the correct frame")
+    for key in ("Tab", "Shift+Tab"):
+        page.keyboard.press(key)
+        check(dialog.evaluate("el=>el.contains(document.activeElement)"), key + " stays in archive")
+    page.keyboard.press("End")
+    dialog.locator('.film button:last-child[aria-current=true]').wait_for()
+    page.keyboard.press("ArrowRight")
+    dialog.locator('.film button:first-child[aria-current=true]').wait_for()
+    old = photo.get_attribute("src")
+    activate("#light-room [data-random]")
+    page.wait_for_function("url=>document.querySelector('#light-room .negative img').getAttribute('src')!==url", arg=old)
+    check(dialog.locator("[aria-current=true]").count() == 1, "shuffle advances with one selected frame")
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="hidden")
+    check(page.locator(target).evaluate("el=>el===document.activeElement") and abs(page.evaluate("scrollY")-start)<2,
+          "archive restores focus and scroll in the long photo list")
+
+    load(page, base + "/works/")
+    activate('.proofs [data-room="photo-260901"]')
+    dialog.locator(".paired .print-pair img").wait_for()
+    activate("#light-room [data-design]")
+    page.wait_for_url(base + "/blog/works/02-19/")
+    page.wait_for_selector("html:not(.is-changing) .markdown-content")
+    check(page.evaluate("document.documentElement.style.overflow!=='hidden'"), "paired work opens with scrolling enabled")
+
+
 def stress(page, base):
     for path in ("/", "/en/works/", "/blog/works/02-17/"):
         load(page, base + path)
@@ -384,6 +458,7 @@ def main():
             fn(page, base)
             if fn in (desktop, mobile):
                 gallery(page, base)
+                light_archive(page, base)
             page.close()
         browser.close()
     check(not errors, "no page errors " + str(errors[:3]))

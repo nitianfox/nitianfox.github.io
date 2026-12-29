@@ -76,7 +76,8 @@ for (const path of pages) {
             errors.add(`${path} canonical 不符`)
         if (!sitemap.has(url)) errors.add(`${path} 不在站点地图`)
     }
-    for (const attr of ['href', 'src', 'poster', 'data-src', 'data-pagefind-script']) {
+    for (const attr of ['href', 'src', 'poster', 'data-src', 'data-pagefind-script',
+                        'data-thumb', 'data-article-url', 'data-project-url', 'data-project-image']) {
         for (const el of doc.querySelectorAll('[' + attr + ']')) check(el.getAttribute(attr), path)
     }
     // 手记未选中的照片与随机作品缩略图只在脚本运行后进入 src / href。

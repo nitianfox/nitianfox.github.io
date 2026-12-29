@@ -1,4 +1,7 @@
 ---
+import { scenes } from './scenes'
+import LightRoom from './LightRoom.astro'
+import Finder from './Finder.astro'
 import FeedLayout from './FeedLayout.astro'
 import Arrow from '@components/journal/Arrow.astro'
 import { photoPreview } from '@utils/photoPreview'
@@ -15,21 +18,11 @@ const url = (path: string) => getRelativeLocaleUrl(lang, path)
 const blog = (id: string) => url(`/blog/${id}/`)
 const posts = await getBlogEntrySort(lang)
 const ids = new Set(posts.map(p => p.id))
-const scenes = [
-  ['photo-260901','Dusk','落日勾出树梢与屋顶的轮廓。换个角度，同一束光也会落在镜片里。','The last light outlines the roofs and trees. Turn the lens and find it again in the glass.',
-    '02-19','镜片里的光','Light through a lens','#a3471c','#ffb57d'],
-  ['photo-230812','Lotus pond','雨水落在荷叶上，绿意被水珠放大。玻璃罩下的茶山也有一层薄雾。','Rain beads on lotus leaves. Under a glass dome, mist rolls over miniature tea hills.',
-    '02-15','玻璃里的茶山','Tea hills under glass','#416031','#b8d693'],
-  ['photo-241221','Snow','雪落在楼间，树枝一层层变白。回到桌前，一场小雪留在玻璃球里。','Snow gathers on the branches between buildings. Back at the desk, winter fits inside a glass globe.',
-    '04-40','桌上的雪景','A snow globe on the desk','#476478','#abcded'],
-  ['photo-240816','Nightfall','月亮升起，楼群只剩下剪影。暗下来以后，光源的形状反而清晰。','Moonrise turns the skyline into a silhouette. In the dark the shape of each light becomes clear.',
-    '02-17','暗场里的灯臂','A chandelier after dark','#514e92','#c9bdff'],
-]
 const reels = await Promise.all(scenes.map(async ([slug,title,zh,english,id,work,project,day,night]) => {
   const group = photos.groups.find(g => g.slug === slug)
   if (!group?.images[0] || !ids.has(slug)) return null
   const image = await photoPreview(group.images[0].src)
-  return { image:image.src, alt:en ? title : group.images[0].caption, date:group.date, href:blog(slug),
+  return { slug, image:image.src, alt:en ? title : group.images[0].caption, date:group.date, href:blog(slug),
     title: en ? title : group.title, text:en ? english : zh, day, night,
     to:ids.has('works/'+id) ? blog('works/'+id) : url('/works/'), work:ids.has('works/'+id) ? (en ? project : work) : (en ? 'Portfolio' : '作品集') }
 }))
@@ -51,6 +44,9 @@ const number = (n: number) => String(n).padStart(2,'0')
         <path pathLength="1" d="M25 19L78 43 121 42 173 12 160 68 126 91 101 111 72 92 36 73 25 19M36 73L78 43 101 111 121 42 160 68M36 73L71 71 101 111 132 70 160 68"/>
         {[[25,19],[78,43],[121,42],[173,12],[160,68],[101,111],[36,73],[71,71],[132,70],[5,28],[48,9],[96,15],[188,55],[51,104],[168,89]].map(([x,y],i)=><circle cx={x} cy={y} r={i<9?2.8:1.3} />)}
       </svg>
+      <button class="enter-room" type="button" data-room={first.slug} aria-haspopup="dialog" hidden>
+        <Finder/>{en?'Light archive':'光影档案室'}
+      </button>
       <div class="pager" hidden>
         {[-1,1].map(step=><button type="button" data-step={step} aria-label={en?(step===1?'Next photo':'Previous photo'):(step===1?'下一张照片':'上一张照片')}>
           <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style={step<0?'transform:rotate(180deg)':''}><path d="M3 12h17M13 5l7 7-7 7"/></svg>
@@ -70,7 +66,12 @@ const number = (n: number) => String(n).padStart(2,'0')
         <a class="series" href={first.href}>{en?'View photo series':'查看这组照片'} <span aria-hidden="true"><Arrow/></span></a>
         <span role="status" data-load-error></span>
       </div>
-      <a href={first.to} class="match"><span>{en?'Paired work':'关联作品'}</span><strong>{first.work}</strong><i aria-hidden="true">→</i></a>
+      <div class="pair-link">
+        <a href={first.to} class="match"><span>{en?'Paired work':'关联作品'}</span><strong>{first.work}</strong><i aria-hidden="true"><Arrow/></i></a>
+        <button type="button" data-room={first.slug} data-compare aria-haspopup="dialog" disabled>
+          <Finder pair/>{en?'Compare':'对照看'}
+        </button>
+      </div>
     </div>
   </section>}
   <section class="selection">
@@ -95,6 +96,7 @@ const number = (n: number) => String(n).padStart(2,'0')
     </div>
   </section>
   <FeedLayout lang={lang}/>
+  <LightRoom lang={lang}/>
 </div>
 <script>
   import { registerPageInit } from '@utils/pageInit'
@@ -125,6 +127,7 @@ const number = (n: number) => String(n).padStart(2,'0')
           root.style.setProperty('--day', f.day)
           root.style.setProperty('--night', f.night)
           target.href = f.href
+          root.querySelectorAll<HTMLElement>('[data-room]').forEach(el => el.dataset.room = f.slug)
           root.querySelectorAll<HTMLAnchorElement>('.text a').forEach(a => a.href = f.href)
           root.querySelector('h1 a')!.textContent = f.title
           root.querySelector('p')!.textContent = f.text
@@ -207,7 +210,20 @@ const number = (n: number) => String(n).padStart(2,'0')
   .series span,.project-title span,h2 span,.match i {font-style:normal;display:inline-block;transition:transform .22s}
   a:hover {color:var(--tint,var(--link-color))}
   a:hover:is(.series,.project-title,h2 a) span,.match:hover i {transform:translate(3px,-2px)}
-  .match {border-top:1px solid var(--button-border-color);padding-top:1rem;font-size:.96rem;gap:.8rem}
+  .enter-room:not([hidden]),.pair-link button:not([hidden]) {
+    display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;cursor:pointer;
+    font:550 .85rem/1.4 var(--ui-font)
+  }
+  .print .enter-room {position:absolute;bottom:1rem;left:1rem;border-radius:2rem;color:#fff;padding:.55rem .9rem;
+    background:#130f0bbc;backdrop-filter:blur(10px);z-index:2}
+  .pair-link {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 .8rem;
+    border-top:1px solid var(--button-border-color);padding-top:.55rem}
+  .match {font-size:.96rem;gap:.7rem;min-height:44px}
+  .pair-link button {color:var(--tint)}
+  .pair-link button:disabled {visibility:hidden}
+  .pair-link button:hover {text-decoration:underline;text-underline-offset:4px}
+  @media(width<48rem) {.print .enter-room {bottom:.65rem;left:.65rem}.pair-link{padding-top:.25rem}}
+  @media(width<24rem) {.match span{display:none}.print .enter-room{font-size:.78rem;padding:.5rem .66rem}}
   .match i {margin-left:auto;color:var(--tint);font-size:1.25rem}
   .selection {border-top:1px solid var(--button-border-color);margin-top:clamp(2rem,4.5vw,3.5rem)}
   .section-top {flex-wrap:wrap;justify-content:space-between;margin:1.5rem 0 1.2rem}
@@ -228,7 +244,6 @@ const number = (n: number) => String(n).padStart(2,'0')
     .text p,.series {grid-column:1/-1;font-size:.94rem}
     .text p {max-width:none}
     .series {margin-top:.5rem;justify-self:start}
-    .match {padding-top:.72rem}
     .secret,.pager {right:.65rem}
     .secret {top:.65rem}
     .pager:not([hidden]) {bottom:.65rem}

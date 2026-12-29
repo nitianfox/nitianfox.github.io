@@ -1,0 +1,151 @@
+---
+import { frames } from './frames'
+import Finder from './Finder.astro'
+import Arrow from './Arrow.astro'
+
+const {lang} = Astro.props
+const en = lang === 'en'
+const roll = await frames(lang)
+const t = (zh: string, english: string) => en ? english : zh
+const title = t('光影档案室','Light archive')
+---
+{roll.length > 0 &&
+<dialog id="light-room" aria-label={title} data-pagefind-ignore data-en={String(en)}>
+  <div class="rail">
+    <div class="maker"><Finder/><span>{title}</span></div>
+    <span class="position"></span>
+    <button type="button" data-random aria-label={t('随机发现一张','Shuffle photos')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m5-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg>
+    </button>
+    <button type="button" data-full aria-pressed="false" aria-label={t('全幅浏览','Full view')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+    </button>
+    <button type="button" data-leave autofocus aria-label={t('关闭档案室','Close archive')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+    </button>
+  </div>
+  <div class="stage">
+    <button type="button" data-turn="-1" aria-label={t('上一张','Previous photo')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="mount" aria-busy="false">
+      <div class="negative"></div>
+      <div class="print-pair"></div>
+    </div>
+    <button type="button" data-turn="1" aria-label={t('下一张','Next photo')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <span class="notice" role="status"></span>
+  </div>
+  <div class="legend">
+    <div aria-live="polite" aria-atomic="true">
+      <time></time>
+      <a data-article><span></span><Arrow/></a>
+    </div>
+    <button type="button" data-pair aria-pressed="false" hidden><Finder pair/>{t('对照','Pair')}</button>
+    <a data-design hidden><span></span><Arrow/></a>
+  </div>
+  <div class="film" role="group" aria-label={t('底片','Filmstrip')}>
+    {roll.map((f,i) => <button type="button" tabindex="-1" aria-label={f.caption}
+      data-slug={f.slug} data-date={f.date} data-src={f.src} data-thumb={f.thumb}
+      data-article-url={f.href} data-project-url={f.pairing?.href} data-project-image={f.pairing?.src}
+      data-project-name={f.pairing?.title} data-start={f.first || undefined}>
+      <img alt="" width="72" height="48" decoding="async"/>
+      <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
+    </button>)}
+  </div>
+</dialog>}
+<script>
+  import { registerPageInit } from '@utils/pageInit'
+  import { setupRoom } from './room'
+  registerPageInit(setupRoom)
+</script>
+<style>
+  #light-room {
+    --amber:#ffc180;--pad:clamp(.7rem,3vw,3rem);--gap:clamp(.45rem,1.5vh,1.1rem);
+    margin:auto;width:100%;height:100dvh;max-width:none;max-height:none;
+    padding:max(.25rem,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(.55rem,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
+    background:radial-gradient(ellipse at 50% 40%,#262524,#121211 75%);color:#faf6ee;
+    font-family:var(--ui-font);overflow:hidden;overscroll-behavior:contain
+  }
+  #light-room[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:var(--gap)}
+  #light-room::backdrop {background:#121211}
+  #light-room :is(button,a):focus-visible {outline:2px solid var(--amber);outline-offset:1px}
+  .rail,.maker,.legend,.legend>div,.legend a:not([hidden]),.legend button:not([hidden]) {display:flex;align-items:center;gap:.65rem}
+  .rail {min-height:50px;gap:4px}
+  .maker {font:600 .93rem/1.4 var(--nt-mono);letter-spacing:.06em;margin-right:auto}
+  .maker :global(svg),.position,time {color:var(--amber)}
+  .position,time {font:500 .82rem var(--nt-mono);letter-spacing:.07em;white-space:nowrap}
+  .position {margin-right:1rem}
+  button {cursor:pointer}
+  .rail button,.stage button {display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+  .rail svg,.stage svg {width:22px;height:22px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  @media(hover:hover){.rail button:hover,.stage button:hover,.legend button:hover{background:#ffffff17}.legend a:hover{color:var(--amber)}}
+  button[aria-pressed=true] {color:var(--amber);background:#ffb86a20}
+  .stage {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1.4vw;position:relative;min-height:0}
+  .mount {min-height:0;height:100%;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);gap:1.2vw;touch-action:pan-y pinch-zoom;cursor:zoom-in}
+  .mount.paired {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mount>div {display:grid;place-items:center;min-width:0;min-height:0;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+  .mount:not(.paired) .print-pair {display:none}
+  .mount :global(img) {width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+  .notice:not(:empty) {position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#131312eb;border-radius:.4rem;font-size:.94rem;padding:.65rem 1rem}
+  .mount[aria-busy=true] {cursor:progress}
+  .legend {min-height:44px;justify-content:center;gap:1.3rem}
+  .legend>div {min-width:0;gap:1rem}
+  .legend a,.legend button {min-height:42px;min-width:0;font-size:.93rem}
+  .legend a span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .legend :global(svg){color:var(--amber)}
+  .legend button {flex:none;border:1px solid #ffffff4d;padding:.38rem .8rem;border-radius:2rem}
+  .film {min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
+    background:linear-gradient(90deg,#121211,#191917 60%,#121211);padding:12px 4px 6px;
+    mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);overscroll-behavior-x:contain}
+  .film::before,.film::after {content:'';flex:none;width:3%}
+  .film button {flex:none;width:72px;position:relative;color:#c4bfb7;font:500 11px/1 var(--nt-mono)}
+  .film button::before {content:'';display:block;height:4px;margin:0 0 7px;
+    background:repeating-linear-gradient(90deg,#68655e 0 6px,transparent 6px 11px)}
+  .film button img {display:block;width:100%;height:48px;object-fit:cover;opacity:.65;background:#353431}
+  .film button span{display:block;margin-top:7px}
+  .film button[data-start]{margin-left:8px}
+  .film button:is([aria-current=true],:hover,:focus-visible) img {opacity:1}
+  .film button[aria-current=true] {color:var(--amber)}
+  .film button[aria-current=true] img {outline:2px solid var(--amber);outline-offset:2px}
+  .film button[aria-current=true]::before {background:var(--amber)}
+  #light-room.full {grid-template-rows:auto minmax(0,1fr)}
+  .full .legend,.full .film {display:none}
+  .full .mount {cursor:zoom-out}
+  .full .stage {margin-inline:calc(-1 * var(--pad))}
+  .full .stage button {margin-inline:.4rem}
+  .full .rail [data-full] svg {transform:scale(.8)}
+  .legend a:not([href]) {visibility:hidden}
+  @media(max-aspect-ratio:1/1) {
+    .mount.paired {grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:1rem}
+  }
+  @media(width < 48rem) {
+    .maker {font-size:.83rem;letter-spacing:0;gap:.4rem}
+    .position {margin-right:0;letter-spacing:0;font-size:.75rem}
+    .rail {gap:0}
+    .stage {grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:4px}
+    .mount {grid-row:1;grid-column:1/-1}
+    .stage button {grid-row:2;justify-self:center;background:#ffffff0a}
+    .legend {gap:.6rem;flex-wrap:wrap;justify-content:space-between;row-gap:0}
+    .legend>div {flex:1;flex-direction:column;align-items:flex-start;gap:0}
+    .legend a {font-size:.875rem;min-height:34px}
+    .legend [data-design] {flex-basis:100%;justify-content:flex-end}
+    time {font-size:.72rem}
+    .film {padding-top:4px}
+    .film button {width:57px}
+    .film button img {height:40px}
+  }
+  @media(width<370px) {.maker span {display:none}}
+  @media(height<510px) {
+    #light-room {--gap:2px;padding-block:2px}
+    .rail,.legend {min-height:36px}
+    .stage {grid-template:minmax(0,1fr)/auto minmax(0,1fr) auto}
+    .stage button,.mount {grid-area:auto}
+    .film,time {display:none}
+    .legend>div {flex:0 1 auto;flex-direction:row}
+    .legend [data-design] {flex-basis:auto}
+    .legend {justify-content:center}
+    .legend a,.legend button {font-size:.8rem;min-height:36px}
+  }
+</style>
