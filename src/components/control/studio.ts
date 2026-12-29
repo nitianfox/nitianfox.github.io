@@ -10,7 +10,7 @@ const save = (key: string, value: string) => {
 }
 
 // 长按只打开，不在松手时执行第二个动作。划过按钮、页面滚动均不改变偏好。
-function bindTrigger(button: HTMLElement, reveal: (keyboard: boolean) => void, close: () => void) {
+function bindTrigger(button: HTMLElement, reveal?: (keyboard: boolean) => void, close?: () => void) {
   let timer = 0, blocked = false
   let start: PointerEvent | undefined
   const cancel = () => {
@@ -24,7 +24,7 @@ function bindTrigger(button: HTMLElement, reveal: (keyboard: boolean) => void, c
     blocked = false
     start = event
     button.setPointerCapture(event.pointerId)
-    timer = window.setTimeout(() => {
+    if (reveal) timer = window.setTimeout(() => {
       blocked = true
       reveal(false)
     }, 430)
@@ -43,13 +43,14 @@ function bindTrigger(button: HTMLElement, reveal: (keyboard: boolean) => void, c
     }
   }
   button.onlostpointercapture = button.onpointercancel = cancel
-  button.oncontextmenu = e => { e.preventDefault(); cancel(); reveal(false) }
   button.addEventListener('click', event => {
     if (blocked && event.detail > 0) {
       event.preventDefault()
       event.stopImmediatePropagation()
-    } else if (button.getAttribute('aria-expanded') === 'true') close()
+    } else if (button.getAttribute('aria-expanded') === 'true') close?.()
   }, true)
+  if (!reveal) return
+  button.oncontextmenu = e => { e.preventDefault(); cancel(); reveal(false) }
   button.addEventListener('keydown', e => {
     if ((e.shiftKey && (e.key === 'Enter' || e.key === 'F10')) || e.key === 'ContextMenu') {
       e.preventDefault()
@@ -113,8 +114,11 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
   const slider = byId('bgm-volume') as HTMLInputElement
   const muteButton = byId('mute-button')
   const jog = byId('jog')
-  const clock = deck.querySelector<HTMLElement>('.clock')!
-  const skips = deck.querySelectorAll<HTMLButtonElement>('[data-skip]')
+  const tracks = Array.from(deck.querySelectorAll<HTMLElement>('[data-track]'))
+  const switches = deck.querySelectorAll<HTMLButtonElement>('[data-step-track]')
+  const status = byId('track-status')
+  const savedTrack = read('ntfox-track')
+  let current = Math.max(0, tracks.findIndex(t => t.dataset.track === savedTrack))
   let en = false
   let active: HTMLElement | undefined
   let mode = read('theme')
@@ -126,7 +130,6 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
     root.dataset.tone = selected.dataset.tone!
     palette.style.setProperty('--turn', selected.style.getPropertyValue('--angle'))
     chips.forEach(b => b.setAttribute('aria-pressed', String(b === selected)))
-    byId('tone-name').textContent = selected.getAttribute('aria-label')
     const dark = mode === 'dark' || (mode === 'system' && preference.matches)
     root.classList.toggle('system-theme', mode === 'system')
     root.classList.toggle('dark', dark)
@@ -184,7 +187,7 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
     slider.hidden = fixed
     slider.value = String(percent)
     const level = fixed ? text('请用设备音量键', 'Device volume keys') : percent + '%'
-    byId('level').textContent = level
+    deck.toggleAttribute('data-fixed', fixed)
     music.setAttribute('aria-label', text('背景音乐，', 'Background music, ') + (audio.muted ? text('静音','Muted') : level))
     if (remember) {
       if (percent) previous = percent
@@ -200,26 +203,104 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
   const duration = () => Number.isFinite(audio.duration) ? audio.duration : 0
   let cue: number | undefined
   let origin = 0
+  let pending: number | undefined
+  let request: AbortController | undefined
+  let localUrl: string | undefined
+  function announce() {
+    const name = tracks[current]
+    status.textContent = (en ? name.dataset.en : name.dataset.zh) || ''
+  }
+  function selectTrack(index: number, play: boolean, initial = false) {
+    request?.abort()
+    request = undefined
+    pending = undefined
+    cue = undefined
+    deck.removeAttribute('data-error')
+    if (localUrl) URL.revokeObjectURL(localUrl)
+    localUrl = undefined
+    current = (index + tracks.length) % tracks.length
+    tracks.forEach((t, i) => t.classList.toggle('lit', i === current))
+    const track = tracks[current]
+    if (!initial) save('ntfox-track', track.dataset.track!)
+    audio.preload = deck.hidden ? 'none' : 'metadata'
+    audio.src = track.dataset.src!
+    if (play) audio.play().catch(() => {})
+    announce()
+    display()
+  }
+  // 一些触屏浏览器在快速横拨后会省略下一次 click，复用顶栏的触摸松手与去重逻辑。
+  for (const key of [...switches, system, muteButton]) bindTrigger(key)
+  switches.forEach(b => {
+    b.onclick = () => selectTrack(current + Number(b.dataset.stepTrack), !audio.paused)
+  })
+  audio.addEventListener('ended', () => selectTrack(current + 1, true))
+  selectTrack(current, false, true)
   function display() {
     if (deck.hidden) return
     const length = duration()
-    const seconds = cue ?? audio.currentTime
+    const seconds = cue ?? pending ?? audio.currentTime
     const stamp = time(seconds) + ' / ' + (length ? time(length) : '–:––')
-    if (clock.textContent !== stamp) clock.textContent = stamp
+    deck.style.setProperty('--progress', String(length ? clamp(seconds / length, 1) : 0))
+    jog.setAttribute('aria-busy', String(pending !== undefined))
     jog.setAttribute('aria-valuetext', stamp)
     jog.setAttribute('aria-valuenow', String(Math.floor(seconds)))
     jog.setAttribute('aria-valuemax', String(Math.floor(length)))
     jog.setAttribute('aria-disabled', String(!length))
-    skips.forEach(b => { b.disabled = !length })
     deck.style.setProperty('--spin', reduced.matches && cue === undefined ? '0deg' : -seconds * 12 + 'deg')
   }
-  function seek(seconds: number) {
-    if (duration()) audio.currentTime = clamp(seconds, Math.max(0, duration() - .1))
+  // 个别镜像返回完整 MP3（HTTP 200），浏览器能读出时长却无法按字节定位。
+  // 仅在实际定位且无可用范围时读取本站原文件，重复拨动共用同一请求。
+  async function seek(seconds: number) {
+    if (!duration()) return
+    deck.removeAttribute('data-error')
+    const target = clamp(seconds, Math.max(0, duration() - .1))
+    // 暂停时连续改写 currentTime 可能让浏览器一直停留在 seeking。
+    // 记录最后的目标，等上一轮定位完成后再提交。
+    if (audio.seeking || pending !== undefined) {
+      pending = target
+      display()
+      return
+    }
+    const ranges = audio.seekable
+    if ((ranges.length && ranges.end(ranges.length - 1) >= target) || audio.src.startsWith('blob:')) {
+      audio.currentTime = target
+    } else {
+      pending = target
+      display()
+      const controller = request = new AbortController()
+      try {
+        const response = await fetch(audio.src, { mode: 'same-origin', signal: controller.signal })
+        if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw new Error()
+        const blob = await response.blob()
+        if (request !== controller) return
+        const resume = !audio.paused
+        localUrl = URL.createObjectURL(blob)
+        audio.src = localUrl
+        audio.preload = 'metadata'
+        audio.currentTime = pending
+        if (resume) audio.play().catch(() => {})
+      } catch {
+        if (!controller.signal.aborted) {
+          deck.toggleAttribute('data-error', true)
+          status.textContent = text('定位失败', 'Seek failed')
+        }
+      } finally {
+        if (request === controller) {
+          pending = undefined
+          request = undefined
+        }
+      }
+    }
     display()
   }
+  audio.addEventListener('seeked', () => {
+    if (audio.seeking || request || pending === undefined) return
+    const target = pending
+    pending = undefined
+    if (Math.abs(audio.currentTime - target) > .01) seek(target)
+  })
   for (const event of ['durationchange','timeupdate','loadedmetadata','seeked']) audio.addEventListener(event, display)
-  skips.forEach(b => { b.onclick = () => seek(audio.currentTime + Number(b.dataset.skip)) })
-  const cancelSeek = drag(jog, () => { origin = audio.currentTime }, dx => {
+  const cancelSeek = drag(jog, () => { origin = pending ?? audio.currentTime }, dx => {
     if (duration()) cue = clamp(origin + dx * .4, duration())
     display()
   }, commit => {
@@ -229,10 +310,10 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
     else display()
   })
   jog.onkeydown = e => {
-    const steps: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageUp: 10, PageDown: -10 }
+    const steps: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }
     if (e.key === 'Home') seek(0)
     else if (e.key === 'End') seek(duration())
-    else if (steps[e.key]) seek(audio.currentTime + steps[e.key])
+    else if (steps[e.key]) seek((pending ?? audio.currentTime) + steps[e.key])
     else return
     e.preventDefault()
   }
@@ -290,17 +371,16 @@ export function connectStudio(audio: HTMLAudioElement, music: HTMLElement) {
     en = location.pathname.includes('/en/')
     chips.forEach(b => b.setAttribute('aria-label', (en ? b.dataset.en : b.dataset.zh)!))
     palette.setAttribute('aria-label', text('配色', 'Palette'))
-    system.textContent = text('跟随系统','System')
+    system.setAttribute('aria-label', text('跟随系统','Follow system'))
     deck.setAttribute('aria-label', text('磁带机','Tape deck'))
     slider.setAttribute('aria-label', text('音量','Volume'))
     muteButton.setAttribute('aria-label', text('静音','Mute'))
     jog.setAttribute('aria-label', text('左右拨动调整进度','Drag to seek'))
-    skips.forEach(b => b.setAttribute('aria-label', Number(b.dataset.skip) > 0
-      ? text('前进 10 秒','Forward 10 seconds') : text('后退 10 秒','Rewind 10 seconds')))
-    theme.title = text('切换明暗 · 长按换配色','Switch appearance · Hold for palette')
-    music.title = text('播放或暂停 · 长按打开磁带机','Play or pause · Hold for tape deck')
-    byId('theme-help').textContent = theme.title + text('，也可按 Shift + Enter。',' or press Shift + Enter.')
-    byId('music-help').textContent = music.title + text('，也可按 Shift + Enter。方向键调音量，M 静音。',' or press Shift + Enter. Arrows for volume, M to mute.')
+    switches.forEach(b => b.setAttribute('aria-label', Number(b.dataset.stepTrack) > 0
+      ? text('下一首','Next track') : text('上一首','Previous track')))
+    byId('theme-help').textContent = text('长按或按 Shift + Enter 换配色。','Hold or press Shift + Enter for colors.')
+    byId('music-help').textContent = text('长按或按 Shift + Enter 换曲和定位。方向键调音量，M 静音。','Hold or press Shift + Enter for tracks and seeking. Arrows for volume, M to mute.')
+    announce()
     paint(tone)
     volume(percent, false)
   })

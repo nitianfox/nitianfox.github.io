@@ -117,11 +117,15 @@ def mobile(page, base):
     check(page.locator("#tape-deck").is_visible() and page.evaluate(
         "testPlayer.paused && !testPlayer.muted && testPlayer.currentTime===0"),
         "release leaves tape open without playing, muting or seeking")
+    check(not any(label.strip() for label in page.locator(".tray button").all_text_contents()),
+        "icon-only controls")
+    for step, name in [(-1, 'after-rain'), (1, 'intro-another-line')]:
+        page.tap(f'[data-step-track="{step}"]')
+        page.wait_for_function("""name => testPlayer.currentSrc.endsWith('/'+name+'.mp3') &&
+            Number.isFinite(testPlayer.duration)""", arg=name)
+        check(page.evaluate("""name=>testPlayer.paused && testPlayer.volume===.25 &&
+            document.querySelector('.lamps .lit').dataset.track===name""", name), "paused track " + name)
     gesture(session, *center("#jog"), 38, 0)
-    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-15.2)<1")
-    page.tap('[data-skip="-10"]')
-    page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-5.2)<1")
-    page.tap('[data-skip="10"]')
     page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-15.2)<1")
     x, y = center("#jog")
     for kind, dx in [("touchStart", 0), ("touchMove", 30), ("touchCancel", 0)]:
@@ -130,7 +134,7 @@ def mobile(page, base):
         })
     check(page.evaluate("""testPlayer.paused && testPlayer.volume===.25 &&
         Math.abs(testPlayer.currentTime-15.2)<1 && document.querySelector('#jog').ariaValueNow==='15'"""),
-        "seek, skip, rewind and cancel preserve paused state and volume")
+        "seek and cancel preserve paused state and volume")
     page.tap("#bgm-volume")
     check(page.evaluate("Math.abs(testPlayer.volume-.5)<.02 && testPlayer.paused"), "volume slider")
     page.tap("#mute-button")
@@ -140,12 +144,17 @@ def mobile(page, base):
     check(page.evaluate("""!testPlayer.paused && testPlayer.muted && testPlayer.currentTime>=14 &&
         !document.querySelector('#tape-deck').getAnimations({subtree:true}).length"""),
         "music starts at selected time and reduced motion disables animation")
+    gesture(session, *center("#jog"), -25, 0)
+    page.tap('[data-step-track="1"]')
+    page.wait_for_function("testPlayer.currentSrc.endsWith('/paper-boat.mp3') && testPlayer.currentTime>0")
+    check(page.evaluate("!testPlayer.paused && testPlayer.muted"), "tap immediately after rewind switches track and retains mute")
     page.tap("#bgm-button")
     page.wait_for_function("testPlayer.paused")
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#bgm-button[data-muted]")
-    check(page.evaluate("testPlayer.muted && document.documentElement.dataset.tone==='tide'"),
-          "reload restores mute and palette")
+    check(page.evaluate("""testPlayer.muted && document.documentElement.dataset.tone==='tide' &&
+          testPlayer.src.endsWith('/paper-boat.mp3') && testPlayer.paused"""),
+          "reload restores track, mute and palette without playing")
     hold("#bgm-button")
     page.tap("#mute-button")
     check(page.evaluate("!testPlayer.muted && Math.abs(testPlayer.volume-.5)<.02 && testPlayer.paused"),
@@ -229,7 +238,8 @@ def desktop(page, base):
     page.wait_for_function("Number.isFinite(testPlayer.duration)")
     check(page.locator("#palette-dial").is_hidden() and page.evaluate("document.activeElement.id==='jog'"),
           "only tape open and jog focused")
-    page.keyboard.press("PageUp")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
     page.keyboard.press("ArrowLeft")
     page.wait_for_function("!testPlayer.seeking && Math.abs(testPlayer.currentTime-5)<.5")
     drag("#jog", -35, 0)

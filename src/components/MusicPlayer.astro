@@ -1,9 +1,7 @@
 ---
 // 本地背景音乐 + 播放时的背景壁纸（从按钮位置圆形扩散铺满，暂停收回）
-import { baseUrl } from '@utils/urlUtils'
-const src = baseUrl('/music/intro-another-line.mp3');
 ---
-<button id="bgm-button" data-src={src} type="button" aria-pressed="false" aria-label="背景音乐"
+<button id="bgm-button" type="button" aria-pressed="false" aria-label="背景音乐"
   aria-expanded="false" aria-controls="tape-deck" aria-describedby="music-help"
   aria-keyshortcuts="Shift+Enter ArrowLeft ArrowRight ArrowUp ArrowDown Home End M">
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -41,10 +39,9 @@ const src = baseUrl('/music/intro-another-line.mp3');
     btn.dataset.ready = '1';
     // 挪到 body 直系（页面有 isolate 堆叠上下文，留在 header 里会被挡住）
     if (bg.parentElement !== document.body) document.body.prepend(bg);
-    const audio = new Audio(btn.dataset.src || '');
-    audio.loop = true;
-    connectStudio(audio, btn)
+    const audio = new Audio();
     audio.preload = 'none';
+    connectStudio(audio, btn)
 
     let userPaused = false;   // 用户在本页手动暂停过就不再自动播放
     let lastPath = location.pathname;

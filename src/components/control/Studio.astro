@@ -2,6 +2,13 @@
 import ThemeIcon from './ThemeIcon.astro'
 import MusicPlayer from '../MusicPlayer.astro'
 
+import { baseUrl } from '@utils/urlUtils'
+
+const tracks = [
+  ['intro-another-line', '第一首', 'Track one'],
+  ['paper-boat', '纸船', 'Paper Boat'],
+  ['after-rain', '雨后', 'After Rain'],
+]
 const colors = [
   ['paper', '暖纸', 'Paper', '#c88957'], ['pine', '松林', 'Pine', '#508468'],
   ['tide', '海盐', 'Tide', '#5287b1'], ['iris', '暮紫', 'Dusk', '#9576ae'],
@@ -22,8 +29,12 @@ const colors = [
           </svg>
         </button>)}
     </div>
-    <span id="tone-name" role="status"></span>
-    <button id="system-mode" type="button" aria-pressed="false"></button>
+    <button id="system-mode" type="button" aria-pressed="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6" fill="none"/>
+        <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>
+      </svg>
+    </button>
   </div>
 </div>
 <div class="unit">
@@ -33,7 +44,12 @@ const colors = [
     <div class="cassette">
       <div class="window" aria-hidden="true">
         <i class="spool"></i>
-        <span class="clock">0:00</span>
+        <div class="tape-window">
+          <div class="lamps">
+            {tracks.map(([track,zh,en]) => <i data-track={track} data-zh={zh} data-en={en} data-src={baseUrl('/music/' + track + '.mp3')}></i>)}
+          </div>
+          <div class="scale"></div>
+        </div>
         <i class="spool"></i>
       </div>
       <div class="volume-row">
@@ -47,16 +63,15 @@ const colors = [
           </svg>
         </button>
         <input id="bgm-volume" type="range" min="0" max="100" value="25" />
-        <span id="level"></span>
+        <span class="sr-only" id="track-status" role="status"></span>
       </div>
     </div>
     <div class="transport">
-      {[-10,10].map(seconds =>
-        <button type="button" data-skip={seconds}>
+      {[-1,1].map(step =>
+        <button type="button" data-step-track={step}>
           <svg width="18" height="14" viewBox="0 0 18 14" fill="currentColor" aria-hidden="true">
-            <path d="M1 1v12l8-6zm8 0v12l8-6z"/>
+            <path d="M2 1v12l10-6zm11 0h2v12h-2z"/>
           </svg>
-          <span>{seconds>0?'+10':'−10'}</span>
         </button>)}
       <div id="jog" role="slider" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0">
         <div class="wheel" aria-hidden="true"></div>
@@ -119,10 +134,14 @@ const colors = [
   .rim button[aria-pressed=true]::before {outline:1px solid currentColor;outline-offset:3px}
   .rim svg {position:relative;opacity:0;filter:drop-shadow(0 1px 1px #0005)}
   .rim [aria-pressed=true] svg {opacity:1}
-  #tone-name,#system-mode {position:absolute;left:50%;transform:translateX(-50%)}
-  #tone-name {top:10px;font-weight:650;pointer-events:none}
-  #system-mode {top:30px;height:33px;padding:0 8px;border-radius:15px;font-size:12px;color:var(--text-color-70)}
-  #system-mode[aria-pressed=true] {color:var(--link-color);background:var(--button-hover-color)}
+  #system-mode {
+    position:absolute;top:17px;left:50%;transform:translateX(-50%);width:42px;height:42px;
+    display:grid;place-items:center;border-radius:50%;color:var(--text-color-70);
+    background:var(--surface);box-shadow:inset 0 1px 1px #fff5,0 1px 3px #0003,0 0 0 1px var(--button-border-color)
+  }
+  #system-mode[aria-pressed=true] {
+    background:var(--button-hover-color);color:var(--link-color);box-shadow:inset 0 1px 3px #0003,0 1px 0 #fff3
+  }
   .deck {
     border-radius:11px 11px 16px 16px;background:#252525;color:#fff;
     box-shadow:inset 0 0 0 1px #0d0e0e,inset 0 2px 2px #fff5;
@@ -141,18 +160,29 @@ const colors = [
     box-shadow:0 0 0 3px #111,0 0 0 4px #ffffff20;
     transform:rotate(var(--spin,0deg))
   }
-  .clock {font:600 13px var(--nt-mono);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .tape-window {width:76px;display:grid;gap:5px}
+  .lamps {display:flex;justify-content:center;gap:6px}
+  .lamps i {width:5px;height:5px;border-radius:50%;background:#686760;box-shadow:inset 0 1px 2px #0006}
+  .lamps i.lit {background:#ffbb75;box-shadow:0 0 5px #ff9c36a8}
+  .scale {
+    position:relative;height:11px;border-radius:2px;
+    background:repeating-linear-gradient(90deg,#c7c2ab 0 1px,transparent 1px 6px) center bottom / 73px 5px no-repeat,#131414;
+    box-shadow:inset 0 1px 2px #000,0 1px 0 #fff2
+  }
+  .scale::after {content:'';position:absolute;top:0;bottom:0;left:calc(var(--progress,0) * (100% - 3px));width:3px;background:#ffae67}
+  .deck[data-error] .scale::after {background:#ff695e}
+  .deck[data-fixed] .cassette {padding-bottom:8px}
+  .deck[data-fixed] .volume-row {display:flex;justify-content:center;height:34px;margin-bottom:-7px}
   .volume-row,.transport {display:flex;align-items:center;justify-content:space-between}
   .volume-row {gap:6px;height:38px}
   #mute-button {width:34px;height:34px;display:grid;place-items:center;border-radius:4px}
   #mute-button[aria-pressed=true] .sound,#mute-button[aria-pressed=false] .silent {display:none}
   #bgm-volume {min-width:0;flex:1;height:32px;accent-color:#37362e;cursor:pointer}
-  #level {min-width:35px;text-align:right;font:600 12px var(--nt-mono)}
   .transport {position:relative;height:62px}
-  .transport button {width:44px;height:46px;display:grid;place-items:center;align-content:center;gap:4px;
-    border-radius:6px;background:linear-gradient(#454546,#282828);box-shadow:inset 0 1px #fff2,0 2px 2px #0008;font:500 11px var(--nt-mono)}
+  .transport button {width:44px;height:46px;display:grid;place-items:center;align-content:center;
+    border-radius:6px;background:linear-gradient(#454546,#282828);box-shadow:inset 0 1px #fff2,0 2px 2px #0008}
   .transport button:active {transform:translateY(1px)}
-  [data-skip="-10"] svg {transform:scaleX(-1)}
+  [data-step-track="-1"] svg {transform:scaleX(-1)}
   #jog {position:absolute;left:50%;top:0;translate:-50% 0;overflow:hidden;width:112px;height:56px;
     touch-action:none;cursor:ew-resize;border-radius:0 0 56px 56px;background:#141414}
   .wheel {position:absolute;inset:-52px 4px 4px;border-radius:50%;transform:rotate(var(--spin,0deg));
