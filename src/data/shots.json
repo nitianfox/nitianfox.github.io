@@ -1,0 +1,32 @@
+{
+  "roofrack-01": {
+    "hash": "edc923c4ff954cfb4eb8d367f386740d5ad349b5d1b8e20453b94fe31596725f",
+    "width": 720,
+    "height": 405,
+    "ms": 4600
+  },
+  "roofrack-02": {
+    "hash": "fe2ce98e800a1f14220c05b295bc1ac84b4769b2d8eb3c38790fd0b12f6e74e5",
+    "width": 720,
+    "height": 405,
+    "ms": 3700
+  },
+  "roofrack-03": {
+    "hash": "b68c839bb33ef1485eddce46aab9f965f6fa681d059915f14c0b876eb8b17a27",
+    "width": 720,
+    "height": 405,
+    "ms": 3200
+  },
+  "roofrack-04": {
+    "hash": "5c150b56a3953bcfa3aab98a05f40f5fb7e3109db54f8ae52148191eecf01fc0",
+    "width": 720,
+    "height": 405,
+    "ms": 2400
+  },
+  "suitcase-practice": {
+    "hash": "dcb63965fb2dc79c1a3abc6ecbe8497cc18a273f9e4bce8d2764e8084e25da86",
+    "width": 720,
+    "height": 405,
+    "ms": 7330
+  }
+}

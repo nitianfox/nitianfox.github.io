@@ -1,0 +1,130 @@
+<!-- 服务端保留每个镜头的原生播放器和 GIF 链接。只有交互就绪后才折叠成单个放映窗口。 -->
+<script>
+  import { registerPageInit } from '@utils/pageInit'
+
+  registerPageInit(() => {
+    document.querySelectorAll<HTMLElement>('.shot-reel').forEach(reel => {
+      if (reel.dataset.ready) return
+      const panels = Array.from(reel.querySelectorAll<HTMLElement>('.shot-panel'))
+      const videos = panels.map(p => p.querySelector('video')!)
+      const strip = reel.querySelector<HTMLElement>('.shot-strip')
+      // 这些无声短片均不足 1 MB。点播时取一次，用本地对象 URL 支持不响应 Range 的镜像。
+      const en = document.documentElement.lang === 'en'
+      const files: string[] = []
+      const pending = new Map<HTMLVideoElement, AbortController>()
+      const stop = (v: HTMLVideoElement) => {
+        pending.get(v)?.abort()
+        if (!v.paused) v.pause()
+      }
+      document.addEventListener('astro:before-swap', () => {
+        videos.forEach(stop)
+        files.forEach(url => URL.revokeObjectURL(url))
+      }, {once:true})
+      panels.forEach((panel,i) => {
+        const video = videos[i]
+        const button = panel.querySelector<HTMLButtonElement>('.shot-play')!
+        const status = panel.querySelector<HTMLElement>('.shot-status')!
+        panel.querySelector('.shot-original')?.addEventListener('shot:open', () => stop(video))
+        const source = video.src
+        video.controls = false
+        button.hidden = false
+        button.setAttribute('aria-label', (en ? 'Play · ' : '播放 · ') + video.getAttribute('aria-label'))
+        const fail = () => {
+          video.controls = false
+          button.hidden = false
+          status.textContent = en ? 'Playback failed. Try again or open the GIF.' : '播放失败，请重试或打开原始 GIF。'
+        }
+        video.onerror = fail
+        button.onclick = async () => {
+          if (pending.has(video)) return
+          const controller = new AbortController()
+          const {signal} = controller
+          pending.set(video, controller)
+          button.setAttribute('aria-busy','true')
+          status.textContent = ''
+          try {
+            const response = await fetch(source, {mode:'same-origin', signal})
+            if (!response.ok || !response.headers.get('content-type')?.startsWith('video/')) throw new Error()
+            const blob = await response.blob()
+            if (signal.aborted || !panel.isConnected || panel.hidden) return
+            const url = URL.createObjectURL(blob)
+            files.push(url)
+            video.src = url
+            video.controls = true
+            if (document.activeElement === button) video.focus({preventScroll:true})
+            button.hidden = true
+            await video.play()
+          } catch {
+            if (!signal.aborted && !video.controls) fail()
+          } finally {
+            pending.delete(video)
+            button.removeAttribute('aria-busy')
+          }
+        }
+      })
+      if (strip) {
+        const choices = Array.from(strip.querySelectorAll('button'))
+        const select = (index: number) => {
+          panels.forEach((p,i) => {
+            if (i !== index) stop(videos[i])
+            p.hidden = i !== index
+            choices[i].setAttribute('aria-pressed', String(i === index))
+          })
+        }
+        choices.forEach((button,i) => {
+          button.onclick = () => select(i)
+          button.onkeydown = event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return
+            const n = choices.length
+            const direction: Record<string,number> = {
+              ArrowRight:(i+1)%n, ArrowLeft:(i+n-1)%n, Home:0, End:n-1,
+            }
+            if (!Object.hasOwn(direction,event.key)) return
+            event.preventDefault()
+            const target = direction[event.key]
+            choices[target].focus({preventScroll:true})
+            select(target)
+          }
+        })
+        select(0)
+        strip.hidden = false
+      }
+      reel.dataset.ready = '1'
+    })
+  })
+</script>
+<style is:global>
+  .shot-reel {margin:1.35rem 0 2.5rem;font-family:var(--ui-font)}
+  .shot-reel video {display:block;aspect-ratio:16/9;width:100%;height:auto;background:#111;border-radius:3px}
+  .shot-screen {position:relative}
+  .shot-play:not([hidden]) {position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;cursor:pointer;color:white}
+  .shot-play::before,.shot-play::after {content:"";grid-area:1/1}
+  .shot-play::before {width:clamp(3.1rem,6vw,4.4rem);aspect-ratio:1;border:1px solid #ffffffd9;border-radius:50%;background:#110f0dbf;backdrop-filter:blur(7px)}
+  .shot-play::after {border-block:10px solid transparent;border-left:16px solid currentColor;margin-left:4px;z-index:1}
+  .shot-play:hover::before {background:#171410e6}
+  .shot-play[aria-busy] {cursor:progress}
+  .shot-play[aria-busy]::after {border-width:2px;border-color:currentColor transparent currentColor currentColor;width:22px;height:22px;border-radius:50%;margin:0}
+  @media(prefers-reduced-motion:no-preference) {
+    .shot-play[aria-busy]::after {animation:shot-wait 1s linear infinite}
+    @keyframes shot-wait {to {transform:rotate(1turn)}}
+  }
+  .shot-status:not(:empty) {padding-top:.5rem}
+  .shot-caption {display:flex;align-items:center;gap:1.15rem;padding-block:.36rem;line-height:1.6;font-size:.94rem}
+  .shot-time,.shot-original,.shot-strip span {font:500 .8rem/1.4 var(--nt-mono);white-space:nowrap}
+  .shot-time {color:var(--text-color-70)}
+  .shot-original {margin-left:auto;min-height:44px;min-width:48px;display:grid;place-items:center;text-decoration:underline;text-underline-offset:4px}
+  .shot-strip:not([hidden]) {display:flex;gap:clamp(6px,1.1vw,12px);padding-top:.75rem;border-top:1px solid var(--button-border-color)}
+  .shot-strip button {flex:1;min-width:0;max-width:25%;min-height:44px;position:relative;cursor:pointer;background:#151619;border-radius:2px;overflow:hidden}
+  .shot-strip button::after {content:'';position:absolute;inset:0;background:#090e165c;transition:background .22s}
+  .shot-strip button:is(:hover,:focus-visible,[aria-pressed=true])::after {background:transparent}
+  .shot-strip [aria-pressed=true] {outline:2px solid var(--text-color);outline-offset:2px}
+  .markdown-content .shot-strip img {margin:0;border-radius:0;width:100%;height:100%;object-fit:cover}
+  .shot-strip span {position:absolute;left:0;bottom:0;z-index:1;color:white;background:#121316df;font-size:.73rem;padding:.15rem .5rem}
+  .shot-reel :is(a,video,button):focus-visible {outline:3px solid var(--link-color);outline-offset:4px}
+  @media(max-width:640px) {
+    .shot-caption {display:grid;grid-template-columns:1fr auto;column-gap:.5rem;row-gap:0;padding:0 0 .7rem}
+    .shot-caption span:nth-child(2) {grid-area:2/1/3/-1}
+    .shot-strip span {font-size:.67rem;padding:.07rem .26rem}
+  }
+  @media(prefers-reduced-motion:reduce) { .shot-strip button::after {transition:none} }
+</style>

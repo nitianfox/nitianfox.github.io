@@ -1,4 +1,5 @@
 // 构建后离线检查。用 CMS 已有的 jsdom 解析页面，不执行站点脚本或访问外网。
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, sep } from 'node:path'
@@ -15,6 +16,11 @@ const xml = path => new JSDOM(read('dist/' + path), { contentType: 'text/xml' })
 const sitemap = new Set([...xml('sitemap.xml').querySelectorAll('loc')].map(el => el.textContent))
 const origin = new URL([...sitemap][0]).origin
 const errors = new Set()
+for (const [id, shot] of Object.entries(data('shots'))) {
+    const source = readFileSync('public/gifs/' + id + '.gif')
+    if (createHash('sha256').update(source).digest('hex') !== shot.hash)
+        errors.add(id + ' 动图已更换，请运行 node script/prepare-shots.mjs 同步预览')
+}
 const expected = new Set()
 const ids = new Map()
 const archiveCategories = new Map()
@@ -83,7 +89,7 @@ for (const path of pages) {
     // 手记未选中的照片与随机作品缩略图只在脚本运行后进入 src / href。
     for (const el of doc.querySelectorAll('[data-scenes]')) {
         for (const frame of JSON.parse(el.dataset.scenes)) {
-            for (const field of ['href', 'image', 'to']) {
+            for (const field of ['href', 'image', 'to', 'design']) {
                 if (!frame[field]) errors.add(path + ' 手记缺少 ' + field)
                 else check(frame[field], path)
             }

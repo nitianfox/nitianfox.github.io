@@ -257,22 +257,24 @@ const en = Astro.currentLocale === 'en'
 
   // 正文里可放大的图片（链接里的图片保持原有跳转行为）
   // 每次打开都遍历全文太浪费：按页面缓存一次，换页时失效
-  let imagesCache: HTMLImageElement[] | null = null
+  type LbSource = HTMLImageElement | HTMLAnchorElement
+  let imagesCache: LbSource[] | null = null
 
-  function contentImages(): HTMLImageElement[] {
+  function contentImages(): LbSource[] {
     if (imagesCache) return imagesCache
     const container = document.querySelector('.markdown-content')
     if (!container) {
       imagesCache = []
       return imagesCache
     }
-    imagesCache = Array.from(container.querySelectorAll('img')).filter(
-      (img) => !img.closest('a') && !!(img.currentSrc || img.getAttribute('src')),
+    imagesCache = Array.from(container.querySelectorAll<LbSource>('img, a.shot-original')).filter(
+      (img) => img instanceof HTMLAnchorElement || (!img.closest('a, button') && !!(img.currentSrc || img.getAttribute('src'))),
     )
     return imagesCache
   }
 
-  function itemOf(img: HTMLImageElement): LbItem {
+  function itemOf(img: LbSource): LbItem {
+    if (img instanceof HTMLAnchorElement) return {src:img.href, alt:img.dataset.caption || '', caption:''}
     const figure = img.closest('figure')
     const anchor = figure?.querySelector('.photo-anchor')
     return {
@@ -293,8 +295,9 @@ const en = Astro.currentLocale === 'en'
     // 换页后正文图片列表已经不同，缓存作废
     imagesCache = null
 
-    const root = document.getElementById('momo-lightbox') as HTMLDialogElement | null
-    if (!root || root.dataset.ready === '1') return
+    const dialog = document.getElementById('momo-lightbox')
+    if (!(dialog instanceof HTMLDialogElement) || dialog.dataset.ready === '1') return
+    const root = dialog
     root.dataset.ready = '1'
 
     const stage = root.querySelector('#lb-stage') as HTMLElement
@@ -320,7 +323,7 @@ const en = Astro.currentLocale === 'en'
     let open = false
     let lastFocus: HTMLElement | null = null
     // 打开时点击的那张缩略图，关闭时飞回它的位置
-    let sourceImage: HTMLImageElement | null = null
+    let sourceImage: LbSource | null = null
     let transitionSeq = 0
     // 拖拽 / 双指手势状态
     const pointers = new Map<number, { x: number; y: number }>()
@@ -472,7 +475,7 @@ const en = Astro.currentLocale === 'en'
       if (items.length < 2) return
       for (const offset of (items.length === 2 ? [1] : [1, -1])) {
         const neighbour = items[(index + offset + items.length) % items.length]
-        if (neighbour && neighbour.src !== img.getAttribute('src')) {
+        if (neighbour && !/\.gif($|[?#])/i.test(neighbour.src) && neighbour.src !== img.getAttribute('src')) {
           const preload = new Image()
           preload.src = neighbour.src
         }
@@ -500,7 +503,7 @@ const en = Astro.currentLocale === 'en'
     }
 
     // 打开：从缩略图平滑放大到全屏
-    async function openAt(position: number, source: HTMLImageElement, views: HTMLButtonElement[] = []) {
+    async function openAt(position: number, source: LbSource, views: HTMLButtonElement[] = []) {
       if (open) return
       angles = views
       items = angles.length ? angles.map(button => ({
@@ -686,7 +689,10 @@ const en = Astro.currentLocale === 'en'
       element.setAttribute('aria-haspopup', 'dialog')
       element.setAttribute('aria-controls', root.id)
       element.style.cursor = 'zoom-in'
-      element.addEventListener('click', activate)
+      element.addEventListener('click', event => {
+        if (element instanceof HTMLAnchorElement) event.preventDefault()
+        activate()
+      })
       element.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
@@ -698,8 +704,12 @@ const en = Astro.currentLocale === 'en'
       const label = document.documentElement.lang === 'en' ? 'View image' : '查看大图'
       contentImages().forEach((image, position) => {
         image.dataset.lbBound = '1'
-        image.setAttribute('aria-label', label + ' · ' + (image.alt || position + 1))
-        launcher(image, () => openAt(position, image))
+        const original = image instanceof HTMLAnchorElement
+        image.setAttribute('aria-label', label + (original ? ' GIF' : '') + ' · ' + (itemOf(image).alt || position + 1))
+        launcher(image, () => {
+          if (original) image.dispatchEvent(new Event('shot:open'))
+          openAt(position, image)
+        })
       })
       const frame = document.querySelector<HTMLElement>('[data-angles] div.view')
       if (!frame) return

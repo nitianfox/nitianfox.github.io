@@ -1,4 +1,8 @@
 ---
+import { getImage } from 'astro:assets'
+import { contentImages } from '@utils/contentImages'
+import { sets, notes } from './views'
+import LightMark from './LightMark.astro'
 import { scenes } from './scenes'
 import LightRoom from './LightRoom.astro'
 import Finder from './Finder.astro'
@@ -20,15 +24,31 @@ const posts = await getBlogEntrySort(lang)
 const ids = new Set(posts.map(p => p.id))
 const reels = await Promise.all(scenes.map(async ([slug,title,zh,english,id,work,project,day,night]) => {
   const group = photos.groups.find(g => g.slug === slug)
-  if (!group?.images[0] || !ids.has(slug)) return null
-  const image = await photoPreview(group.images[0].src)
-  return { slug, image:image.src, alt:en ? title : group.images[0].caption, date:group.date, href:blog(slug),
+  if (!group?.images[0] || !ids.has(slug) || !ids.has('works/'+id)) return null
+  const src = group.images[0].src
+  const image = await photoPreview(src)
+  const file = contentImages[src.replace(/^\/photos\//, '/src/content/blog/')]
+  const thumb = file && image.width
+    ? (await getImage({src:file,width:144,height:96,fit:'cover',format:'webp',quality:73})).src
+    : image.src
+  const design = await getImage({
+    src:contentImages['/src/content/blog/works/'+id+'/'+sets[id][0][0]+'.jpg'],
+    width:800, format:'webp',
+  })
+  return {
+    slug, image:image.src, thumb, alt:en ? title : group.images[0].caption, date:group.date, href:blog(slug),
     title: en ? title : group.title, text:en ? english : zh, day, night,
-    to:ids.has('works/'+id) ? blog('works/'+id) : url('/works/'), work:ids.has('works/'+id) ? (en ? project : work) : (en ? 'Portfolio' : '作品集') }
+    design:design.src, name:notes[id][en?'en':'zh'][0], id,
+    to:blog('works/'+id), work:en ? project : work,
+  }
 }))
 const frames = reels.filter(f => f !== null)
 const first = frames[0]
 const number = (n: number) => String(n).padStart(2,'0')
+const recent = await Promise.all(posts.filter(p => !p.id.startsWith('works/')).slice(0,3).map(async ({id,data})=>{
+  const cover = data.image?.startsWith('./') && contentImages['/src/content/blog/'+id+'/'+data.image.slice(2)]
+  return { id, data, thumb:cover ? (await getImage({src:cover,width:184,format:'webp'})).src : null }
+}))
 ---
 <div class="journal">
   {!first && <h1>NTFOX</h1>}
@@ -47,27 +67,47 @@ const number = (n: number) => String(n).padStart(2,'0')
       <button class="enter-room" type="button" data-room={first.slug} aria-haspopup="dialog" hidden>
         <Finder/>{en?'Light archive':'光影档案室'}
       </button>
+    </div>
+    <div class="transport">
+      <div class="ticks" role="group" aria-label={en?'Select a pairing':'选择光影手记'}>
+        {frames.map((frame,i)=>
+          <button type="button" disabled data-frame={i} aria-label={frame.title} aria-pressed={!i}>
+            <img src={frame.thumb} alt="" width="72" height="48" decoding="async" fetchpriority="low"/>
+            <span>{frame.title}</span>
+          </button>
+        )}
+      </div>
       <div class="pager" hidden>
         {[-1,1].map(step=><button type="button" data-step={step} aria-label={en?(step===1?'Next photo':'Previous photo'):(step===1?'下一张照片':'上一张照片')}>
           <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style={step<0?'transform:rotate(180deg)':''}><path d="M3 12h17M13 5l7 7-7 7"/></svg>
         </button>)}
       </div>
+      <span role="status" data-load-error></span>
     </div>
     <div class="story">
-      <div class="stamp"><span>{en?'Light journal':'光影手记'}</span><span class="ticks">{frames.map((frame,i)=>
-          <button type="button" disabled data-frame={i} aria-label={frame.title} aria-pressed={!i}>
-            <i class:list={{lit:!i}}/>
-          </button>
-        )}</span><span><b>01</b> / {number(frames.length)}</span></div>
       <div class="text" aria-live="polite" aria-atomic="true">
-        <time datetime={first.date}>{first.date.replaceAll('-','.')}</time>
-        <h1><span class="sr-only">NTFOX · {en?'Light journal':'光影手记'} / </span><a href={first.href}>{first.title}</a></h1>
+        <div class="stamp">
+          <span>{en?'Light journal':'光影手记'}</span>
+          <span class="folio"><b>01</b> / {number(frames.length)}</span>
+          <time datetime={first.date}>{first.date.replaceAll('-','.')}</time>
+        </div>
+        <div class="title-line">
+          <h1><span class="sr-only">NTFOX · {en?'Light journal':'光影手记'} / </span><a href={first.href}>{first.title}</a></h1>
+          <div class="seal" aria-hidden="true">
+            {frames.map((f,i) => <span hidden={i!==0}><LightMark slug={f.slug}/></span>)}
+          </div>
+        </div>
         <p>{first.text}</p>
         <a class="series" href={first.href}>{en?'View photo series':'查看这组照片'} <span aria-hidden="true"><Arrow/></span></a>
-        <span role="status" data-load-error></span>
       </div>
       <div class="pair-link">
-        <a href={first.to} class="match"><span>{en?'Paired work':'关联作品'}</span><strong>{first.work}</strong><i aria-hidden="true"><Arrow/></i></a>
+        <a href={first.to} class="match">
+          <span class="object"><img src={first.design} alt={first.name} width="800" height="450" decoding="async"/></span>
+          <span class="link-caption">
+            <span class="work-id">{en?'Design':'作品'} / <span>{first.id}</span></span>
+            <strong>{first.work}</strong> <i aria-hidden="true"><Arrow/></i>
+          </span>
+        </a>
         <button type="button" data-room={first.slug} data-compare aria-haspopup="dialog" disabled>
           <Finder pair/>{en?'Compare':'对照看'}
         </button>
@@ -88,8 +128,10 @@ const number = (n: number) => String(n).padStart(2,'0')
       </div>
       <div class="recent">
         <h2>{en?'Photos & notes':'摄影与笔记'}</h2>
-        {posts.filter(p => !p.id.startsWith('works/')).slice(0,3).map(({id,data})=>
-          <a href={blog(id)}><span><time datetime={data.pubDate.toISOString()}>{data.pubDate.toISOString().slice(0,10).replaceAll('-','.')}</time>　{categoryLabel(categoryKey(data.category),lang)}</span><strong>{data.title}</strong></a>
+        {recent.map(({id,data,thumb})=>
+          <a href={blog(id)}>
+            {thumb && <img src={thumb} width="92" height="62" loading="lazy" alt="" decoding="async"/>}
+            <div><span><time datetime={data.pubDate.toISOString()}>{data.pubDate.toISOString().slice(0,10).replaceAll('-','.')}</time>　{categoryLabel(categoryKey(data.category),lang)}</span><strong>{data.title}</strong></div><Arrow/></a>
         )}
         <a class="archive" href={url('/archives/')}>{en?'Browse archive':'全部归档'} →</a>
       </div>
@@ -107,6 +149,7 @@ const number = (n: number) => String(n).padStart(2,'0')
     root.dataset.ready = '1'
     const frames = JSON.parse(root.dataset.scenes!)
     const target = root.querySelector<HTMLAnchorElement>('.picture')!
+    const object = root.querySelector<HTMLElement>('.object')!
     const time = root.querySelector('time')!
     const moon = root.querySelector<HTMLButtonElement>('.secret')!
     moon.hidden = false
@@ -134,18 +177,33 @@ const number = (n: number) => String(n).padStart(2,'0')
           time.dateTime = f.date
           time.textContent = f.date.replaceAll('-', '.')
           root.querySelector<HTMLAnchorElement>('.match')!.href = f.to
+          root.querySelector('.work-id span')!.textContent = f.id
+          root.querySelectorAll<HTMLElement>('.seal span').forEach((el,i)=>el.hidden=i!==n)
           root.querySelector('strong')!.textContent = f.work
           root.querySelector('b')!.textContent = String(n + 1).padStart(2,'0')
           ticks.forEach((el,i) => {
             el.setAttribute('aria-pressed', String(n === i))
-            el.querySelector('i')!.classList.toggle('lit', n === i)
           })
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             root.querySelector('.text')!.animate?.({opacity:[.5,1],transform:['translateY(5px)','none']},270)
           }
-        })
+        }, {frame:object, src:f.design, alt:f.name})
       }
     })
+    root.querySelector<HTMLElement>('.ticks')!.onkeydown = event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const i = Array.from(ticks).indexOf(event.target as HTMLButtonElement)
+      if (i < 0) return
+      const directions: Record<string,number> = {
+        ArrowRight:(i+1)%ticks.length, ArrowLeft:(i+ticks.length-1)%ticks.length,
+        Home:0, End:ticks.length-1,
+      }
+      if (!Object.hasOwn(directions,event.key)) return
+      event.preventDefault()
+      const tick = ticks[directions[event.key]]
+      tick.focus({preventScroll:true})
+      tick.click()
+    }
 
     // 仅处理明确的单指横滑。上下滚动、双指缩放和普通点按交给浏览器。
     let start: Touch | undefined
@@ -166,20 +224,23 @@ const number = (n: number) => String(n).padStart(2,'0')
 </script>
 <style>
   .journal { width:var(--header-width); margin:1.5rem auto 0; font-family:var(--ui-font) }
-  .spread,.columns { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:clamp(2rem,5vw,4rem) }
-  .spread { --tint:var(--day); align-items:stretch }
-  :global([data-theme=dark]) .spread { --tint:var(--night) }
-  .print { position:relative; min-height:100%; aspect-ratio:1.44; width:100%; border-radius:5px; overflow:hidden; background:var(--button-hover-color); isolation:isolate }
-  .picture,.picture :global(img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+  .spread,.columns {
+    display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);
+    column-gap:clamp(2.3rem,4vw,3.8rem)
+  }
+  .spread {--tint:var(--day);grid-template-rows:1fr auto;row-gap:1rem}
+  :global([data-theme=dark]) .spread {--tint:var(--night)}
+  .print {position:relative;aspect-ratio:1.41;min-height:100%;width:100%;border-radius:2px;overflow:hidden;
+    background:var(--button-hover-color);isolation:isolate}
+  .picture,.picture :global(img),.object :global(img) {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .picture {touch-action:pan-y pinch-zoom}
-  .picture:focus-visible { outline-offset:-4px;outline-color:white }
-  .secret,.pager { position:absolute; z-index:2; right:1rem; color:white; border-radius:3rem; background:#20180ea6; backdrop-filter:blur(12px) }
-  .secret { top:1rem; }
-  .print button { cursor:pointer; padding:10px; border-radius:50%; transition:background .2s,transform .3s }
-  .print button:hover {background:#211c16a1}
+  .picture:focus-visible {outline:3px solid white;outline-offset:-5px}
+  .secret,.print .enter-room {position:absolute;z-index:2;color:white;background:#150f09c9;backdrop-filter:blur(10px)}
+  .secret {top:1rem;right:1rem}
+  .print button {cursor:pointer;padding:10px;border-radius:50%;transition:background .2s,transform .3s}
+  .print button:hover {background:#211c16ed}
   .print button:focus-visible {outline-color:white;box-shadow:0 0 0 6px #15131c88}
-  .secret:hover { transform:rotate(18deg) }
-  .pager:not([hidden]) {display:flex;bottom:1rem;gap:3px}
+  .secret:hover {transform:rotate(18deg)}
   .secret[aria-pressed=true] { color:#ffdfa2; background:#151826b0 }
   .fox {position:absolute; pointer-events:none; width:35%; top:8%; left:10%; fill:#fff7dc; opacity:0; transition:opacity .4s; filter:drop-shadow(0 0 5px #ffdda1)}
   .fox path {stroke:#ffefd0; stroke-width:1;fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .22s}
@@ -188,25 +249,21 @@ const number = (n: number) => String(n).padStart(2,'0')
   .print::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(155deg,#191735c4,transparent 83%);clip-path:circle(0 at 94% 9%);transition:clip-path .65s cubic-bezier(.33,0,.2,1)}
   .print:has([aria-pressed=true])::after {clip-path:circle(145% at 94% 9%)}
   .fox{z-index:1}
-  .story {display:flex;container-type:inline-size;flex-direction:column;justify-content:space-between;gap:1rem;padding-block:.35rem}
-  .stamp,.match,.section-top,.project-title {display:flex;align-items:center;gap:1rem}
-  .stamp,.text time,.recent span,.match span {font:500 .8rem/1.55 var(--nt-mono);letter-spacing:.045em;color:var(--text-color-70)}
-  .stamp {color:var(--tint);text-transform:uppercase;letter-spacing:.12em}
-  .ticks {display:flex;gap:4px;flex:1}
-  .ticks button {display:grid;align-items:center;flex:1;min-width:0;height:32px;margin-block:-6px;cursor:pointer}
-  .ticks i {height:2px;background:var(--text-color);opacity:.56;transition:transform .24s,opacity .24s}
-  .ticks button:is(:hover,:focus-visible) i {transform:scaleY(2.3);opacity:.85}
-  .ticks .lit {opacity:1;background:currentColor;height:4px;border-radius:2px}
-  .stamp {gap:.55rem}
-  @container (max-width: 306px) {
-    .stamp {flex-wrap:wrap;justify-content:space-between;row-gap:0}
-    .ticks {order:3;flex-basis:100%}
-    .ticks button {margin-block:0}
-  }
+  .story {grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:space-between;gap:1.3rem;min-width:0}
+  .stamp,.title-line,.link-caption,.section-top,.project-title,.transport,.ticks {display:flex;align-items:center;gap:1rem}
+  .stamp,.recent span,.work-id,.ticks {font:500 .8rem/1.55 var(--nt-mono);color:var(--text-color-70)}
+  .stamp {color:var(--tint);letter-spacing:.1em;text-transform:uppercase;gap:.8rem;flex-wrap:wrap}
+  .folio {letter-spacing:.035em}
+  .folio::before {content:"";display:inline-block;border-top:1px solid currentColor;width:1.8rem;margin-right:.75rem;vertical-align:middle}
+  .stamp time {margin-left:auto;color:var(--text-color-70);letter-spacing:.035em}
   h1,h2,.project-title {font-family:var(--nt-mono);font-weight:650;line-height:1.25}
-  h1 {font-size:clamp(2.5rem,4.4vw,4rem);letter-spacing:-.045em;margin:.42rem 0 .8rem}
-  .text p {font-size:1rem;line-height:1.9;max-width:24em}
-  .series,.archive {display:inline-block;font-size:.9rem;font-weight:600;margin-top:1.1rem;color:var(--tint,var(--link-color))}
+  .title-line {justify-content:space-between;margin:1.2rem 0 .85rem}
+  h1 {font-size:clamp(3rem,5.35vw,4.7rem);letter-spacing:-.045em;line-height:1.16}
+  :global(html[lang=en]) h1 {font-size:clamp(2.05rem,4.15vw,3.16rem);letter-spacing:-.075em}
+  .seal {color:var(--tint);flex:none;width:22%}
+  .seal :global(svg) {display:block;width:100%;height:auto}
+  .text p {font-size:1rem;line-height:1.9;max-width:26em;text-wrap:pretty}
+  .series,.archive {display:inline-block;font-size:.91rem;font-weight:600;margin-top:.65rem;color:var(--tint,var(--link-color));padding-block:.48rem}
   .series span,.project-title span,h2 span,.match i {font-style:normal;display:inline-block;transition:transform .22s}
   a:hover {color:var(--tint,var(--link-color))}
   a:hover:is(.series,.project-title,h2 a) span,.match:hover i {transform:translate(3px,-2px)}
@@ -214,39 +271,96 @@ const number = (n: number) => String(n).padStart(2,'0')
     display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;cursor:pointer;
     font:550 .85rem/1.4 var(--ui-font)
   }
-  .print .enter-room {position:absolute;bottom:1rem;left:1rem;border-radius:2rem;color:#fff;padding:.55rem .9rem;
-    background:#130f0bbc;backdrop-filter:blur(10px);z-index:2}
-  .pair-link {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 .8rem;
-    border-top:1px solid var(--button-border-color);padding-top:.55rem}
-  .match {font-size:.96rem;gap:.7rem;min-height:44px}
-  .pair-link button {color:var(--tint)}
+  .print .enter-room {bottom:1rem;left:1rem;border-radius:2rem;padding:.55rem .9rem}
+  .pair-link {position:relative}
+  .match {display:block;min-width:0}
+  .object {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:2px;background:#050505}
+  .object :global(img) {object-fit:contain;background:#050505}
+  .link-caption {padding-right:5.7rem;gap:.56rem;min-height:52px;padding-top:.5rem;flex-wrap:wrap;row-gap:0}
+  .work-id {font-size:.78rem;white-space:nowrap;letter-spacing:.015em}
+  .match strong {font-weight:600;font-size:1.04rem}
+  .match i {color:var(--tint);font-size:1.1rem}
+  .pair-link button {position:absolute;bottom:0;right:0;color:var(--tint)}
   .pair-link button:disabled {visibility:hidden}
   .pair-link button:hover {text-decoration:underline;text-underline-offset:4px}
-  @media(width<48rem) {.print .enter-room {bottom:.65rem;left:.65rem}.pair-link{padding-top:.25rem}}
-  @media(width<24rem) {.match span{display:none}.print .enter-room{font-size:.78rem;padding:.5rem .66rem}}
-  .match i {margin-left:auto;color:var(--tint);font-size:1.25rem}
+  .transport {align-self:end;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1rem}
+  .ticks {flex:1;gap:clamp(.55rem,1.5vw,1.3rem)}
+  .ticks button {display:flex;gap:.62rem;align-items:center;flex:1;min-width:0;cursor:pointer;min-height:48px}
+  .ticks img {flex:none;width:clamp(2.75rem,4.4vw,4.25rem);aspect-ratio:1.45;object-fit:cover;border-radius:1px}
+  .ticks button[aria-pressed=true] {color:var(--tint);font-weight:700}
+  .ticks button[aria-pressed=true] img {outline:2px solid currentColor;outline-offset:2px}
+  .ticks button:hover {color:var(--tint)}
+  .ticks button:focus-visible {outline-offset:6px}
+  .ticks span {text-align:left;line-height:1.3;overflow-wrap:anywhere}
+  .pager:not([hidden]) {display:flex;gap:.35rem}
+  .pager button {height:44px;width:44px;cursor:pointer;border:1px solid var(--button-border-color);border-radius:50%;display:grid;place-items:center}
+  .pager button:hover {color:var(--tint);border-color:currentColor}
+  [data-load-error]:empty {display:none}
+  [data-load-error] {flex-basis:100%;color:var(--text-color-70)}
+  @media (width>=75rem) {
+    :global(html[lang=en]) .ticks button {flex:auto;gap:.45rem}
+    :global(html[lang=en]) .ticks img {width:3.2rem}
+    :global(html[lang=en]) .work-id {flex-basis:100%}
+  }
+  @media (48rem<=width<75rem){
+    :global(html[lang=en]) .text p {min-height:3lh}
+    :global(html[lang=en]) .ticks span {display:none}
+    :global(html[lang=en]) .work-id {display:none}
+    .recent a:not(.archive) :global(svg) {display:none}
+  }
+  @media (48rem<=width<60rem){
+    :global(html[lang=en]) .link-caption {min-height:3.8rem;align-content:center}
+    :global(html[lang=en]) .match i {display:none}
+  }
+  @media (48rem<=width<65rem){
+    .spread {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:1.8rem}
+    .folio::before {display:none}
+    .stamp {letter-spacing:.03em;font-size:.75rem}
+    .title-line {margin:.8rem 0}
+    .text p {font-size:.94rem}
+    .ticks span {display:none}
+    .work-id {display:none}
+    .story {gap:1rem}
+  }
   .selection {border-top:1px solid var(--button-border-color);margin-top:clamp(2rem,4.5vw,3.5rem)}
   .section-top {flex-wrap:wrap;justify-content:space-between;margin:1.5rem 0 1.2rem}
   h2 {font-size:clamp(1.35rem,2.5vw,1.8rem)}
   h2 span {color:var(--link-color);font-weight:400;font-size:.8em}
   .project-title {margin-top:.8rem;font-size:1.13rem}
   .recent h2 {font-size:1.17rem}
-  .recent a:not(.archive) {display:block;padding:1.15rem 0;border-bottom:1px solid var(--button-border-color)}
-  .recent strong {display:block;margin-top:.35rem;font-weight:550;line-height:1.5}
+  .recent a:not(.archive) {display:flex;align-items:center;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--button-border-color)}
+  .recent img {width:24%;aspect-ratio:1.46;object-fit:cover;flex:none;border-radius:2px}
+  .recent a div {flex:1;min-width:0}
+  .recent a :global(svg) {color:var(--link-color)}
+  .recent strong {display:block;margin-top:.23rem;font-weight:550;line-height:1.5}
   @media(width<48rem) {
-    .journal {margin-top:5.7rem}
-    .spread,.columns {grid-template-columns:1fr;gap:1.25rem}
-    .print {aspect-ratio:1.5}
-    .story {gap:.85rem;padding:0}
-    .text {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
-    .text time {grid-area:1/2}
-    h1 {font-size:2rem;margin:0 0 .45rem}
-    .text p,.series {grid-column:1/-1;font-size:.94rem}
-    .text p {max-width:none}
-    .series {margin-top:.5rem;justify-self:start}
-    .secret,.pager {right:.65rem}
-    .secret {top:.65rem}
-    .pager:not([hidden]) {bottom:.65rem}
+    .journal {margin-top:5.35rem}
+    .spread,.columns {grid-template-columns:minmax(0,1fr);gap:1.25rem}
+    .spread {grid-template-rows:auto auto auto;row-gap:.78rem}
+    .print {aspect-ratio:1.52}
+    .print .enter-room {bottom:.65rem;left:.65rem;padding:.45rem .75rem}
+    .secret {right:.65rem;top:.65rem}
+    .transport {grid-row:2;gap:.6rem}
+    .ticks {gap:.5rem}
+    .ticks button {justify-content:center;min-height:44px}
+    .ticks img {width:min(100%,4.15rem);height:auto}
+    .ticks span {display:none}
+    .pager:not([hidden]) {gap:.18rem}
+    .story {grid-area:auto;gap:.5rem;margin-top:.2rem}
+    .stamp {font-size:.75rem;gap:.55rem}
+    .title-line {margin:.52rem 0}
+    .seal {width:4.2rem}
+    h1,:global(html[lang=en]) h1 {font-size:clamp(2rem,9vw,3rem)}
+    .text p {max-width:none;font-size:.97rem;line-height:1.8}
+    .series {margin-top:.22rem;min-height:40px}
+    .pair-link {padding-top:.85rem;border-top:1px solid var(--button-border-color)}
+    .match {display:grid;grid-template-columns:43% minmax(0,1fr);gap:1rem;align-items:start}
+    .object {width:100%;min-width:0;align-self:center}
+    .link-caption {padding:0 0 2.65rem;min-width:0;gap:.12rem .4rem}
+    .work-id {flex-basis:100%}
+    .pair-link button {right:auto;left:calc(43% + 1rem);bottom:-.32rem}
+    .match strong {font-size:1rem}
+    :global(html[lang=en]) .match i {display:none}
     .recent {margin-top:1rem}
     .section-top {margin:1.05rem 0}
     .section-top h2 {font-size:1.15rem}
@@ -254,5 +368,27 @@ const number = (n: number) => String(n).padStart(2,'0')
     :global(html[lang=en]) .section-top {row-gap:.6rem}
     :global(html[lang=en]) .section-top :global(.discover) {margin-left:auto}
   }
-  @media(prefers-reduced-motion:reduce){.print *,.print::after,.story *,.selection *{transition:none!important}}
+  @media(width<28rem){
+    :global(html[lang=en]) .text p {min-height:3lh}
+    :global(html[lang=en]) .match strong {min-height:2lh}
+  }
+  @media(width<20rem){
+    :global(html[lang=en]) .text p {min-height:4lh}
+  }
+  @media(width<22rem){
+    .folio::before {display:none}
+    .stamp {letter-spacing:0;gap:.4rem}
+    .match {gap:.65rem}
+    .pair-link button {left:calc(43% + .65rem)}
+    .match strong {font-size:.92rem}
+    .match i {display:none}
+    .recent a:not(.archive) {gap:.6rem}
+    .ticks {gap:.55rem}
+    .pager button {width:38px}
+  }
+  @media(scripting:none) {
+    .transport,.pair-link button {display:none}
+    .link-caption {padding:0}
+  }
+  @media(prefers-reduced-motion:reduce){.print *,.print::after,.story *,.transport *,.selection *{transition:none!important}}
 </style>

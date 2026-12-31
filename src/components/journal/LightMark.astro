@@ -1,0 +1,29 @@
+---
+/* 每枚印记取手记中的一个轮廓，随照片切换。 */
+interface Props { slug: string }
+const { slug } = Astro.props
+---
+<svg class="light-mark" width="96" height="64" viewBox="0 0 96 64" fill="none" stroke="currentColor"
+  stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  {slug === 'photo-260901' && <>
+    {Array.from({length:19},(_,i) => <path transform={`rotate(${i*10} 48 43)`}
+      d={i%2 ? 'M20 43H13' : 'M20 43H7'}/>)}
+    <path d="M25 43a23 23 0 0 1 46 0" fill="currentColor" stroke="none"/>
+    <path d="M5 43H91M18 48H63M70 48H79M33 53H68M41 58H54"/>
+  </>}
+  {slug === 'photo-230812' && <>
+    <path d="M48 50Q28 34 48 8Q68 34 48 50Z" fill="currentColor"/>
+    <path d="M48 50Q21 49 22 17Q34 21 40 31M48 50Q75 49 74 17Q62 21 56 31M48 50Q20 56 9 32Q19 31 25 35M48 50Q76 56 87 32Q77 31 71 35M10 55H59M66 55H82M30 60H55"/>
+    <circle cx="30" cy="9" r="2"/>
+  </>}
+  {slug === 'photo-241221' && <>
+    {Array.from({length:6},(_,i) => <path transform={`rotate(${i*60} 48 32)`}
+      d="M48 32V4M39 10L48 18L57 10M38 17L48 26L58 17"/>)}
+    <circle cx="48" cy="32" r="5" fill="currentColor"/>
+    <path d="M6 32H15M81 32H90"/>
+  </>}
+  {slug === 'photo-240816' && <>
+    <path d="M50 7A20 20 0 1 0 68 37A23 23 0 0 1 50 7" fill="currentColor"/>
+    <path d="M66 6Q66 16 57 16Q66 16 66 26Q66 16 75 16Q66 16 66 6ZM81 24V32M77 28H85M16 17V27M11 22H21M11 48H79M19 53H36M43 53H70M32 58H54"/>
+  </>}
+</svg>

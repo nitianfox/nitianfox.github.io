@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from '@/config'
 import ImageLightbox from './ImageLightbox.astro'
+import ShotReel from './ShotReel.astro'
 // KaTeX 只用在正文公式上，放在这里可以避免每个页面都为它付出约 23 KB 的阻塞 CSS
 import 'katex/dist/katex.min.css'
 import '@fontsource-variable/jetbrains-mono'
@@ -241,3 +242,4 @@ const className = Astro.props.class
 
 
 { siteConfig.theme.PhotoSwipe && <ImageLightbox /> }
+<ShotReel/>
