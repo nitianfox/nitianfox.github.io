@@ -8,6 +8,7 @@
  * 切图 / 双击复位 /「默认比例」按钮都回到该基准（见 baseScale / DESKTOP_BASE_SCALE）。
  * 正文图片与作品详情视角使用独立图组。链接内的图片保留原跳转。
  */
+import FrameLink from '../journal/FrameLink.astro'
 const en = Astro.currentLocale === 'en'
 ---
 
@@ -27,6 +28,7 @@ const en = Astro.currentLocale === 'en'
 
   <div class="lightbox-bar">
     <span class="lightbox-counter" id="lb-counter" aria-live="polite">1 / 1</span>
+    <FrameLink />
     <span class="lightbox-spacer"></span>
     <button class="lightbox-btn" data-act="zoom-out" type="button" aria-label={en ? 'Zoom out' : '缩小'} title={en ? 'Zoom out (-)' : '缩小 (-)'}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
@@ -225,6 +227,9 @@ const en = Astro.currentLocale === 'en'
       background: none;font-size: .83rem;line-height: 1.55;
     }
   }
+  @media (max-width: 360px) {
+    .lightbox-bar:has([data-frame-link]:not([hidden])) .lightbox-zoom {display:none}
+  }
   @media (max-width: 320px) {
     .lightbox-bar {gap: 1px;padding-inline: 6px}
     .lightbox-counter, .lightbox-zoom {font-size: 12px}
@@ -232,6 +237,7 @@ const en = Astro.currentLocale === 'en'
 </style>
 
 <script>
+  import { frameLink } from '../journal/frameLink'
   import { registerPageInit } from '@utils/pageInit'
   import { lockPageScroll, unlockPageScroll } from '@utils/scrollLock'
 
@@ -247,7 +253,7 @@ const en = Astro.currentLocale === 'en'
   // 基准比例：打开、切换上/下一张、双击复位、「默认比例」按钮都回到这里
   const baseScale = () => (isMobileViewport() ? 1 : DESKTOP_BASE_SCALE)
 
-  interface LbItem { src: string; alt: string; caption: string }
+  interface LbItem { src: string; alt: string; caption: string; fragment?: string }
 
   // 正文里可放大的图片（链接里的图片保持原有跳转行为）
   // 每次打开都遍历全文太浪费：按页面缓存一次，换页时失效
@@ -268,7 +274,10 @@ const en = Astro.currentLocale === 'en'
 
   function itemOf(img: HTMLImageElement): LbItem {
     const figure = img.closest('figure')
+    const anchor = figure?.querySelector('.photo-anchor')
     return {
+      fragment: figure?.matches('.photo-print') && anchor && /^print-\d+$/.test(anchor.id)
+        && document.getElementById(anchor.id) === anchor ? '#' + anchor.id : undefined,
       // 响应式摄影缩图只用于排版。打开灯箱时取原尺寸 WebP。
       src: img.closest('.photo-print') ? img.src : img.currentSrc || img.getAttribute('src') || '',
       alt: img.getAttribute('alt') || '',
@@ -294,6 +303,7 @@ const en = Astro.currentLocale === 'en'
     const zoomLabel = root.querySelector('#lb-zoom') as HTMLElement
     const caption = root.querySelector('#lb-caption') as HTMLElement
     const bar = root.querySelector('.lightbox-bar') as HTMLElement
+    const share = frameLink(bar)
     const zoomOutBtn = root.querySelector('[data-act="zoom-out"]') as HTMLButtonElement | null
     const zoomInBtn = root.querySelector('[data-act="zoom-in"]') as HTMLButtonElement | null
     const resetBtn = root.querySelector('[data-act="reset"]') as HTMLButtonElement | null
@@ -470,6 +480,10 @@ const en = Astro.currentLocale === 'en'
     }
 
     function applyImage(item: LbItem) {
+      // 只携带本站当前语言和路径，去掉来访查询串和旧锚点。
+      const file = angles[index]?.dataset.file
+      const suffix = file ? (index ? '?view=' + encodeURIComponent(file) : '') : item.fragment
+      share(suffix === undefined ? undefined : location.origin + location.pathname + suffix)
       scale = baseScale()
       x = 0
       y = 0
@@ -561,6 +575,7 @@ const en = Astro.currentLocale === 'en'
     function close() {
       if (!open) return
       open = false
+      share()
       const seq = ++transitionSeq
       pointers.clear()
       dragging = false
@@ -841,7 +856,7 @@ const en = Astro.currentLocale === 'en'
       if (!open || event.ctrlKey || event.metaKey || event.altKey) return
       switch (event.key) {
         case 'Tab': {
-          const controls = Array.from(root.querySelectorAll<HTMLButtonElement>('button:enabled'))
+          const controls = Array.from(root.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'))
           const current = controls.indexOf(document.activeElement as HTMLButtonElement)
           const step = event.shiftKey ? -1 : 1
           controls[(current + step + controls.length) % controls.length]?.focus({preventScroll: true})
