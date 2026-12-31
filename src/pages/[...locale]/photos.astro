@@ -9,7 +9,8 @@ import FabMenu from '@components/control/FabMenu.astro'
 import { siteConfig } from '@/config'
 import i18nit from '@i18n/translation'
 import { i18n } from 'astro:config/client'
-import { getRelativeLocaleUrl } from '@utils/urlUtils'
+import { getBlogEntrySort } from '@utils/contentUtils'
+import { photoLink, seriesTitle } from '@components/journal/frames'
 import photos from '@/data/photos.json'
 
 export async function getStaticPaths() {
@@ -19,6 +20,7 @@ export async function getStaticPaths() {
 const currentLang = Astro.currentLocale || i18n!.defaultLocale
 const en = currentLang === 'en'
 const label = i18nit(currentLang)('header.photos')
+const article = photoLink(currentLang, await getBlogEntrySort(currentLang))
 const groups = photos.groups
 const total = groups.reduce((n, g) => n + g.images.length, 0)
 const summary = en ? `${total} photos · ${groups.length} series` : `${total} 张 · ${groups.length} 组`
@@ -54,7 +56,7 @@ function rows(images: typeof groups[number]['images']) {
         {groups.map((g, groupIndex) => (
             <section class="mb-14">
                 <div class="flex items-baseline justify-between gap-4 mb-4 border-b border-[var(--button-border-color)] pb-2">
-                    <h2 class="text-xl font-bold">{g.title}</h2>
+                    <h2 class="text-xl font-bold">{seriesTitle(g,currentLang)}</h2>
                     <time class="photo-date" datetime={g.date}>{g.date} · {g.images.length} {en ? (g.images.length === 1 ? 'photo' : 'photos') : '张'}</time>
                 </div>
                 {rows(g.images).map((row, rowIndex) => (
@@ -65,7 +67,7 @@ function rows(images: typeof groups[number]['images']) {
                             const first = groupIndex === 0 && rowIndex === 0 && imageIndex === 0
                             return (
                                 <div class="photograph" style={{ '--ratio': ratio }}>
-                                    <a href={getRelativeLocaleUrl(currentLang, `/blog/${g.slug}/`)}>
+                                    <a href={article(g.slug,im.src,im===g.images[0])}>
                                         <img {...preview} alt={im.caption} decoding="async"
                                             loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : 'auto'} />
                                     </a>

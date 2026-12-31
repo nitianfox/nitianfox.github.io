@@ -395,7 +395,7 @@ def light_archive(page, base):
     photo.wait_for()
     check(dialog.get_attribute("aria-label") == "Light archive" and
           photo.get_attribute("src").endswith("photo-260302/05.jpg") and
-          dialog.locator("[data-article]").get_attribute("href").endswith("/en/blog/photo-260302/"),
+          dialog.locator("[data-article]").get_attribute("href").endswith("/en/blog/photo-260302/#print-05"),
           "English photo opens at the correct frame")
     for key in ("Tab", "Shift+Tab"):
         page.keyboard.press(key)
@@ -467,7 +467,7 @@ def plates(page, base):
     page.locator("#momo-lightbox").wait_for(state="hidden")
     activate(page.locator("[data-next-work]"))
     page.wait_for_url(base + prefix + "/blog/works/pack-2024/")
-    page.wait_for_selector("html:not(.is-changing) .work-heading")
+    page.wait_for_selector('html:not(.is-changing) .work-heading [data-next-work][href*="/blog/works/01-03/"]')
     check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "next project in same category")
     activate(page.locator(".work-heading nav a").first)
     page.wait_for_selector("html:not(.is-changing) #cat-平面")
@@ -478,8 +478,56 @@ def plates(page, base):
     check(True, "category heading below fixed navigation")
 
 
+def essays(page, base):
+    phone = page.viewport_size["width"] < 768
+    prefix = "" if phone else "/en"
+
+    def follow(target):
+        target.tap() if phone else target.press("Enter")
+
+    load(page, base + prefix + "/photos/")
+    selected = page.locator('button[data-room$="photo-260302/05.jpg"]')
+    if phone:
+        follow(selected)
+        follow(page.locator('#light-room [data-article][href$="#print-05"]'))
+    else:
+        follow(selected.locator('..').locator('a'))
+    page.wait_for_url(base + prefix + "/blog/photo-260302/#print-05")
+    page.wait_for_selector('html:not(.is-changing) #print-05')
+    page.wait_for_function("""() => {
+        const top = document.querySelector('#print-05').parentElement.getBoundingClientRect().top
+        return top >= 70 && top < 155
+    }""")
+    check(page.locator(".photo-print").count() == 8 and not page.locator("main .cover").count(),
+          "selected print below the header, no duplicate cover")
+    photo = page.locator('#print-05 + img[data-lb-bound]')
+    check(photo.evaluate("e=>e.srcset.includes('480w') && getComputedStyle(e).objectFit==='contain'"),
+          "uncropped responsive article image")
+    follow(photo)
+    page.wait_for_selector("#momo-lightbox:modal")
+    page.wait_for_function("document.querySelector('#lb-img').naturalWidth>0")
+    check(page.locator("#lb-img").get_attribute("src") == photo.evaluate("e=>e.src") and
+          page.locator("#lb-counter").inner_text().startswith("5 / 8"), "full resolution at print five")
+    page.keyboard.press("Escape")
+    page.locator("#momo-lightbox").wait_for(state="hidden")
+    check(photo.evaluate("e=>e===document.activeElement"), "photo focus on close")
+    follow(page.locator("[data-next-series]"))
+    page.wait_for_url(base + prefix + "/blog/photo-241222/")
+    page.wait_for_selector('html:not(.is-changing) [data-next-series][href$="/photo-241221/"]')
+    check(page.locator(".photo-print").count() == 1, "one-frame series")
+    load(page, base + prefix + "/")
+    follow(page.locator('.story .series'))
+    page.wait_for_selector('html:not(.is-changing) .photo-essay .visual-pair[href$="/02-19/"]')
+    follow(page.locator(".visual-pair"))
+    page.wait_for_selector('html:not(.is-changing) .visual-pair[href$="/photo-260901/"]')
+    follow(page.locator(".visual-pair"))
+    page.wait_for_selector('html:not(.is-changing) .photo-essay .photo-inks span')
+    check(page.locator(".photo-inks span").count() == 5 and
+          page.url == base + prefix + "/blog/photo-260901/", "journal to design and back")
+
+
 def stress(page, base):
-    for path in ("/", "/en/works/", "/blog/works/02-17/"):
+    for path in ("/", "/en/works/", "/blog/works/02-17/", "/blog/photo-260302/"):
         load(page, base + path)
         results = page.evaluate("""() => {
           const list = [...document.querySelectorAll('main h1,.work-card h3,.work-card h4,.recent strong,.post-card .title span')]
@@ -516,6 +564,7 @@ def main():
                 gallery(page, base)
                 light_archive(page, base)
                 plates(page, base)
+                essays(page, base)
             page.close()
         browser.close()
     check(not errors, "no page errors " + str(errors[:3]))

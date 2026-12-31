@@ -1,11 +1,13 @@
 ---
-import { frames } from './frames'
+import { frames, photoLink } from './frames'
+import { getBlogEntrySort } from '@utils/contentUtils'
 import Finder from './Finder.astro'
 import Arrow from './Arrow.astro'
 
 const {lang} = Astro.props
 const en = lang === 'en'
 const roll = await frames(lang)
+const article = photoLink(lang, await getBlogEntrySort(lang))
 const t = (zh: string, english: string) => en ? english : zh
 const title = t('光影档案室','Light archive')
 ---
@@ -48,7 +50,7 @@ const title = t('光影档案室','Light archive')
   <div class="film" role="group" aria-label={t('底片','Filmstrip')}>
     {roll.map((f,i) => <button type="button" tabindex="-1" aria-label={f.caption}
       data-slug={f.slug} data-date={f.date} data-src={f.src} data-thumb={f.thumb}
-      data-article-url={f.href} data-project-url={f.pairing?.href} data-project-image={f.pairing?.src}
+      data-article-url={article(f.slug,f.src,f.first)} data-project-url={f.pairing?.href} data-project-image={f.pairing?.src}
       data-project-name={f.pairing?.title} data-start={f.first || undefined}>
       <img alt="" width="72" height="48" decoding="async"/>
       <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>

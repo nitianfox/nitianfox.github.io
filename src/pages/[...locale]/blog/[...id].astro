@@ -5,6 +5,8 @@ import { siteConfig, licenseConfig, profileConfig } from '@/config'
 import MainPageLayout from '@layouts/MainPageLayout.astro'
 import Markdown from '@components/misc/Markdown.astro'
 import { isViewSet } from '@components/journal/views'
+import PhotoHeading from '@components/journal/PhotoHeading.astro'
+import VisualPair from '@components/journal/VisualPair.astro'
 import WorkHeading from '@components/journal/WorkHeading.astro'
 import Angles from '@components/journal/Angles.astro'
 import ImageModule from '@components/misc/ImageModule.astro'
@@ -69,6 +71,7 @@ const pageTitle = entry.data.title + ' - ' + siteConfig.title;
 const image = blogCoverUrl(entry.data.image, entry.id);
 const angleId = entry.id.startsWith('works/') ? entry.id.slice(6) : ''
 const multiView = isViewSet(angleId)
+const essay = entry.id.startsWith('photo-') && remarkPluginFrontmatter.photoEssay === true
 
 
 // ---- SEO：分享图（构建期转成 jpg）与文章结构化数据 ----
@@ -99,8 +102,9 @@ const postJsonLd = articleJsonLd({
     structuredData={postJsonLd}
     markdownFont={true}
 >
-    <div class="mx-auto w-full max-w-[var(--page-width)] py-8 md:mt-0 mt-18">
-        {angleId ? <WorkHeading lang={currentLang} workId={angleId} title={entry.data.title}
+    <div class:list={["mx-auto w-full max-w-[var(--page-width)] py-8 md:mt-0 mt-18", {"photo-essay":essay}]}>
+        {essay ? <PhotoHeading lang={currentLang} slug={entry.id} title={entry.data.title}/>
+        : angleId ? <WorkHeading lang={currentLang} workId={angleId} title={entry.data.title}
             date={formatFullDate(entry.data.pubDate,currentLang)} category={entry.data.category}
             words={remarkPluginFrontmatter.words || 0} minutes={remarkPluginFrontmatter.minutes || 0}/>
         : <div class="mb-8 md:mb-10 text-center">
@@ -126,7 +130,7 @@ const postJsonLd = articleJsonLd({
                 </div>
             </div>
         </div>}
-        {multiView ? <Angles id={angleId} lang={currentLang} detail priority/> : image && (
+        {multiView ? <Angles id={angleId} lang={currentLang} detail priority/> : !essay && image && (
             <div class="cover overflow-hidden rounded-lg">
                 {/* 文章封面通常就是本页的 LCP 元素：优先加载 */}
                 <ImageModule src={image} alt={entry.data.title} class="w-full h-full object-cover" priority />
@@ -162,9 +166,10 @@ const postJsonLd = articleJsonLd({
             </div>
         </div>
         )}
-        <Markdown class="mb-6 mt-10 markdown-content">
+        <Markdown class={essay ? "essay-body" : "mb-6 mt-10"}>
             <Content />
         </Markdown>
+        {(essay || multiView) && <VisualPair id={entry.id} lang={currentLang}/>}
         {licenseConfig.enable &&
         <LicenseCard title={entry.data.title} pubDate={entry.data.pubDate}/>
         }
@@ -183,7 +188,7 @@ const postJsonLd = articleJsonLd({
     </div>
     <!-- fixed 浮层：留在 swup 容器内，但在淡入淡出元素之外（见 MainPageLayout 的说明）。
          这里不能用 <Fragment slot="overlay">：包一层普通 div 不会影响 fixed 定位。 -->
-    <div slot="overlay">
+    <div slot="overlay" class:list={[{"essay-overlay":essay}]}>
         {
             siteConfig.toc.enable &&
             <TOC headings={headings} language={currentLang} client:load/>

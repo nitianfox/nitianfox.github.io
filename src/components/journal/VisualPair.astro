@@ -1,0 +1,45 @@
+---
+import { getImage } from 'astro:assets'
+import { getBlogEntrySort } from '@utils/contentUtils'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
+import { contentImages } from '@utils/contentImages'
+import { photoPreview } from '@utils/photoPreview'
+import photos from '@/data/photos.json'
+import { scenes } from './scenes'
+import { notes, sets } from './views'
+import { seriesTitle } from './frames'
+import Arrow from './Arrow.astro'
+
+interface Props {id:string, lang:string}
+const {id,lang} = Astro.props
+const scene = scenes.find(s=>s[0]===id || 'works/'+s[4]===id)
+const group = photos.groups.find(g=>g.slug===scene?.[0])
+const en = lang==='en'
+const fromPhoto = group?.slug===id
+const target = scene && (fromPhoto ? 'works/'+scene[4] : scene[0])
+const visible = target && (await getBlogEntrySort(lang)).some(p=>!p.data.draft && p.id===target)
+const work = scene?.[4]
+const preview = visible && group?.images[0] && work && (fromPhoto
+  ? await getImage({src:contentImages[`/src/content/blog/works/${work}/${sets[work][0][0]}.jpg`],width:480,format:'webp'})
+  : await photoPreview(group.images[0].src))
+---
+{preview && group && scene && work && <a class="visual-pair" data-pagefind-ignore href={getRelativeLocaleUrl(lang,'/blog/'+target+'/')}>
+  <img src={preview.src} alt="" loading="lazy" decoding="async" width="480" height="320"/>
+  <div>
+    <span>{fromPhoto ? (en?'Paired work':'关联作品') : (en?'Light journal':'光影手记')}　/　{fromPhoto ? work : group.date}</span>
+    <strong>{fromPhoto ? notes[work][en?'en':'zh'][0] : seriesTitle(group,lang)} <Arrow/></strong>
+    <p>{scene[en?3:2]}</p>
+  </div>
+</a>}
+<style>
+  .visual-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);align-items:center;gap:clamp(1rem,3vw,2.5rem);margin:2.5rem 0;padding:1.35rem 0;border-block:1px solid var(--button-border-color);font:400 .94rem/1.8 var(--ui-font)}
+  img {width:100%;aspect-ratio:3/2;object-fit:contain;background:var(--button-hover-color);border-radius:2px}
+  span {font:500 .78rem/1.6 var(--nt-mono);color:var(--link-color)}
+  strong {display:block;font-size:clamp(1.28rem,2.1vw,1.65rem);line-height:1.4;margin:.42rem 0}
+  p {color:var(--text-color-70)}
+  .visual-pair:is(:hover,:focus-visible) strong {color:var(--link-color)}
+  @media(width<36rem){
+    .visual-pair {grid-template-columns:1fr;margin:1.7rem 0;gap:.8rem}
+    img {max-height:14rem}
+  }
+</style>

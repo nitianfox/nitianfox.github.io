@@ -1,0 +1,73 @@
+/* 目录仍跟随正文宽度，避免宽幅照片被悬浮目录遮挡。 */
+.photo-essay,.essay-overlay {
+  --page-width:min(980px, 90vw);
+  --toc-offset-left:calc(50vw + var(--page-width) / 2 + 2rem);
+  --toc-width:calc((100vw - var(--page-width)) / 2 - 2rem);
+}
+.essay-body {margin:0 0 2.6rem}
+.essay-body .photo-opening {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);
+  align-items:center;
+  gap:clamp(1.6rem,4vw,3.6rem);
+  margin-bottom:2.2rem;
+}
+.essay-body .photo-lead {min-width:0}
+.essay-body .photo-note {padding-bottom:2.4rem}
+.essay-body .photo-note blockquote {
+  padding:0;border:none;margin:0 0 1.75rem;background:transparent;
+  font:400 .8rem/1.9 var(--nt-mono);color:var(--text-color-70)
+}
+.essay-body .photo-note blockquote p {margin:0;text-align:start}
+.essay-body .photo-note blockquote strong {font-weight:500}
+.essay-body .photo-opening h2 {
+  margin:0 0 .65rem;padding:0;border:none;color:var(--link-color);
+  font:500 .8rem/1.5 var(--nt-mono);letter-spacing:.15em;scroll-margin-top:6rem
+}
+.essay-body .photo-opening h2::before {
+  content:"";display:inline-block;width:1.8rem;margin-right:.75rem;vertical-align:middle;border-top:2px solid
+}
+.essay-body .photo-note>p {font-size:1.04rem;line-height:2.05;margin:0;text-align:start;text-wrap:pretty}
+.essay-body .photo-sequence {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;gap:2.2rem clamp(1rem,2.4vw,2rem)
+}
+.essay-body .photo-sequence .photo-print:last-child:nth-child(odd) {grid-column:1/-1}
+.essay-body .photo-print {position:relative;margin:0;min-width:0;scroll-margin-top:6rem}
+.essay-body .photo-print img {
+  margin:0 auto;width:100%;height:auto;max-height:76svh;
+  object-fit:contain;border-radius:2px
+}
+.essay-body .photo-print figcaption {
+  display:flex;align-items:baseline;gap:.8rem;padding-top:.65rem;color:var(--text-color-70);
+  font:400 .85rem/1.6 var(--ui-font);overflow-wrap:anywhere
+}
+.essay-body .photo-print figcaption span {
+  font:500 .78rem/1.4 var(--nt-mono);color:var(--link-color);
+  border-right:1px solid var(--button-border-color);padding-right:.8rem
+}
+.essay-body .photo-print figcaption::after {
+  content:"";flex:1;align-self:center;border-top:1px solid var(--button-border-color)
+}
+@media(width<50rem){
+  .essay-body .photo-opening {grid-template-columns:1fr;gap:1.25rem;margin-bottom:1.6rem}
+  .essay-body .photo-note {padding:0}
+  .essay-body .photo-note blockquote {margin-bottom:.9rem}
+  .essay-body .photo-note>p {font-size:1rem;line-height:1.8}
+}
+@media(width<42.5rem){
+  .essay-body .photo-sequence {grid-template-columns:1fr;gap:1.6rem}
+  .essay-body .photo-opening h2 {margin-bottom:.35rem}
+}
+
+.essay-body .photo-anchor {position:absolute;top:-6rem;left:0;width:1px;height:1px;pointer-events:none}
+.essay-body .photo-print:has(.photo-anchor:target) figcaption {color:var(--link-color);font-weight:600}
+.essay-body .photo-inks {display:flex;gap:3px;margin-top:1.5rem}
+.essay-body .photo-inks span {width:1.6rem;height:.65rem}
+@media(width<50rem){
+  .essay-body .photo-inks {margin-top:.9rem}
+  .essay-body .photo-inks span {width:1.15rem;height:.43rem}
+}
+@media(64rem<=width<76rem){
+  .photo-essay,.essay-overlay {--page-width:calc(100vw - 17rem)}
+}

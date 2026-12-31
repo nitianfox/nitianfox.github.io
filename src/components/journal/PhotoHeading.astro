@@ -1,0 +1,69 @@
+---
+import photos from '@/data/photos.json'
+import { getRelativeLocaleUrl } from '@utils/urlUtils'
+import { getBlogEntrySort } from '@utils/contentUtils'
+import { categoryPath } from '@utils/categories'
+import { seriesTitle } from './frames'
+import './essay.css'
+
+interface Props { slug:string, lang:string, title:string }
+const {slug,lang,title} = Astro.props
+const url = (path:string) => getRelativeLocaleUrl(lang,path)
+const en = lang === 'en'
+const ids = new Set((await getBlogEntrySort(lang)).filter(p=>!p.data.draft).map(p=>p.id))
+const groups = photos.groups.filter(g=>ids.has(g.slug))
+const index = groups.findIndex(g=>g.slug===slug)
+const current = groups[index]
+const next = index>=0 && groups.length>1 ? groups[(index+1)%groups.length] : null
+const number = (n:number) => String(n).padStart(2,'0')
+---
+<header class="essay-head">
+  <nav data-pagefind-ignore aria-label={en?'Photo series':'摄影系列'}>
+    <a href={url('/photos/')}>← {en?'Photos':'摄影'}</a>
+    {index>=0 && <span>{number(index+1)} / {number(groups.length)}</span>}
+    {next && <a data-next-series href={url('/blog/'+next.slug+'/')}>
+      {en?'Next series':'下一组'} <b>{seriesTitle(next,lang)}</b> →
+    </a>}
+  </nav>
+  <div class="nameplate">
+    <h1>{en && current ? seriesTitle(current,lang) : title}</h1>
+    <a href={url(categoryPath('摄影'))}>{en?'Photo archive':'摄影归档'} ↗</a>
+  </div>
+</header>
+<style>
+  nav,.nameplate {display:flex;align-items:center;gap:.3rem 1rem;flex-wrap:wrap}
+  header {font:500 .84rem/1.6 var(--nt-mono);color:var(--text-color-70)}
+  nav {border-bottom:1px solid var(--button-border-color)}
+  a {display:inline-flex;gap:.55rem;align-items:center;min-height:44px;overflow-wrap:anywhere}
+  a:hover,a:focus-visible {color:var(--link-color);text-decoration:underline;text-underline-offset:4px}
+  [data-next-series],.nameplate a {margin-left:auto}
+  b {color:var(--text-color);font-weight:600}
+  .nameplate {margin:1.3rem 0 1.6rem;align-items:baseline}
+  h1 {font-size:clamp(2.2rem,4vw,3.4rem);letter-spacing:.04em;line-height:1.15;font-weight:650;color:var(--text-color);overflow-wrap:anywhere}
+  @media(width<32rem){
+    header {margin-top:-1rem;font-size:.78rem}
+    nav {column-gap:.64rem}
+    .nameplate {margin:.85rem 0 .5rem}
+  }
+  @media(width<21rem){nav span {display:none}}
+</style>
+<script>
+  import { registerPageInit } from '@utils/pageInit'
+
+  // 进站时 Swup 与浏览器的键盘聚焦可能同时滚动。等首次布局完成后对齐一次。
+  // 前进、后退由 Layout 恢复阅读位置。
+  let restoring = false
+  document.addEventListener('swup:visit:start', event => {
+    restoring = !!(event as CustomEvent).detail?.visit?.history?.popstate
+  })
+  registerPageInit(() => {
+    if (restoring || !/^#print-\d+$/.test(location.hash)) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target?.matches('.photo-anchor') || target.dataset.aligned) return
+    target.dataset.aligned = 'true'
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (target.isConnected && location.hash === '#'+target.id)
+        target.scrollIntoView({block:'start', behavior:'instant'})
+    }))
+  })
+</script>

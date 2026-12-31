@@ -15,6 +15,7 @@ import { MusicCardComponent } from "./src/plugins/rehype-component-music-card.ts
 import { GithubCardComponent } from './src/plugins/rehype-component-github-card.ts';
 import { QuoteComponent } from "./src/plugins/rehype-component-quote.ts"
 import { customFigurePlugin } from "./src/plugins/rehype-figure-plugin.ts";
+import { rehypePhotoEssay } from "./src/plugins/rehype-photo-essay.ts";
 import { rehypeLinkTarget } from "./src/plugins/rehype-link-target.ts";
 import { rehypeImageCollage } from "./src/plugins/rehype-image-collage.ts";
 import { remarkCombined } from './src/plugins/remark-combined.ts';
@@ -111,6 +112,7 @@ export default defineConfig({
       rehypePlugins: [
         rehypeKatex,
         customFigurePlugin,
+        rehypePhotoEssay,
         // [文字](url){target="_blank"}：新标签页打开 + 右上箭头图标
         rehypeLinkTarget,
         [rehypeImageCollage, {

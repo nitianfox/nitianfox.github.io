@@ -269,7 +269,8 @@ const en = Astro.currentLocale === 'en'
   function itemOf(img: HTMLImageElement): LbItem {
     const figure = img.closest('figure')
     return {
-      src: img.currentSrc || img.getAttribute('src') || '',
+      // 响应式摄影缩图只用于排版。打开灯箱时取原尺寸 WebP。
+      src: img.closest('.photo-print') ? img.src : img.currentSrc || img.getAttribute('src') || '',
       alt: img.getAttribute('alt') || '',
       // 拼图（image-collage）不再输出 figcaption，图注改从图片自己的 title 上取
       caption:
